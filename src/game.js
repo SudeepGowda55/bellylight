@@ -70,7 +70,8 @@ function say(head, text = '', good = false) {
 async function begin(i) {
   at = i; clearTimeout(winTimer)
   if (i >= deck.length) return finish()
-  const next = await world.load(deck[i].animal, animals[deck[i].animal].look)
+  let next
+  while (!next) try { next = await world.load(deck[i].animal, animals[deck[i].animal].look) } catch { say('The next animal did not load', 'Trying again.'); await new Promise((r) => setTimeout(r, 2500)) }
   if (next !== animal || mode === 'home') await arrive(next)
   card = deck[i].card; shots = 0; misses = 0; still = 0; idle = 0; touched = false; hint = 0
   body.classList.remove('compare')
@@ -118,18 +119,18 @@ function place(next) {
   pose = { dir, up: anyUp(dir), depth: 30, lens: pose.lens }; orbit = orbitTo = next.look.turn
 }
 
-function shoot(auto = false) {
+function shoot() {
   if (mode !== 'aim') return
   shots++; flash = 0.9; sound.shutter()
   const r = judge(animal.field, animal.shell.pivot, pose, card)
-  if (r.ok) return win(auto)
+  if (r.ok) return win()
   misses++; sound.no(); idle = 0
   const { centre, angle: skew, distance } = r.errors, wild = !r.clear || centre > 3.2 || skew > 3.2 || distance > 3
   const good = [centre <= 1 && 'centred', skew <= 1 && 'square-on', distance <= 1 && 'the right distance'].filter(Boolean).join(' and ')
-  const why = { centre: 'the middle of the photo is off to one side', angle: 'you are looking at it from the wrong side', distance: r.tooClose ? 'you are too close' : 'you are too far away' }[r.off]
+  const why = { centre: 'Bring the middle of the photo to the middle of your picture', angle: 'Look at it from another side: move the rod, then turn the ring', distance: r.tooClose ? 'Back off a little' : 'Get a little closer' }[r.off]
   const help = misses >= 2 ? ` The blue ring on ${animal.look.title.toLowerCase()} marks the spot: bring your light to it.` : ''
   wild ? say('Another part of the belly', (misses >= 2 ? '' : 'Look for the same beads and beetles.') + help)
-    : say(good ? `${cap(good)}, but ${{ centre: 'not centred', angle: 'not square-on', distance: r.tooClose ? 'too close' : 'too far' }[r.off]}` : 'Nearly', `${cap(why)}.` + help)
+    : say(good ? `${cap(good)}, but ${{ centre: 'not centred', angle: 'not square-on', distance: r.tooClose ? 'too close' : 'too far' }[r.off]}` : 'Nearly', `${why}.` + help)
 }
 
 function win() {
@@ -255,7 +256,7 @@ function frame(now) {
   requestAnimationFrame(frame)
   const real = (now - then) / 1000, dt = Math.min(0.05, real); then = now
   if (!animal) return
-  slow = real > 0.028 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 50) { slow = -120; world.slower() }
+  slow = real > 0.028 ? slow + Math.min(real, 0.25) : Math.max(0, slow - 0.02); if (slow > 1.5) { slow = 0; world.slower() } // 1.5 s of slow frames: draw fewer pixels
   const t = now / 1000
   for (const k of held) { keyStep(k, dt * 60); used() }
   if (mode === 'home') { // the lamp wanders by itself, along ways the rod can really go
@@ -269,7 +270,7 @@ function frame(now) {
     near = r.clear ? Math.max(0, 1 - Math.max(0, worst - 0.5) / 4) : 0
     if (['roll', 'slide', 'swing'].includes(lesson())) { // lessons: the shutter fires by itself once the pictures agree
       still = r.ok && worst < 0.7 ? still + real : 0
-      if (still > 0.4) shoot(true)
+      if (still > 0.3) shoot()
     } else near = 0
     idle += real
     if (idle > 25 && !misses && !lesson()) { say('Stuck?', touch ? 'Hold your finger on the photo to lay it over your picture.' : 'Hold C, or press on the photo, to lay it over your picture.'); idle = -1e9 }
@@ -296,7 +297,7 @@ function frame(now) {
   lensEl.style.setProperty('--near', near.toFixed(2)); $('knurl').setAttribute('transform', `rotate(${ringTurn.toFixed(1)})`)
   if (playing) { const s = $('slider').style, f = (d) => Math.min(1, Math.max(0, (d - MIN) / (RANGE() - MIN))).toFixed(3); s.setProperty('--at', f(pose.depth)); s.setProperty('--max', f(limit())); $('slider').setAttribute('aria-valuenow', Math.round(f(pose.depth) * 100)) }
 }
-const homeStage = () => (innerWidth > 760 ? { x: 0, y: innerHeight * 0.03, w: innerWidth, h: innerHeight * 0.80 } : { x: 0, y: innerHeight * 0.13, w: innerWidth, h: innerHeight * 0.66 })
+const homeStage = () => (innerWidth > 760 ? { x: 0, y: innerHeight * 0.14, w: innerWidth, h: innerHeight * 0.69 } : { x: 0, y: innerHeight * 0.13, w: innerWidth, h: innerHeight * 0.66 })
 
 // ---- start
 ;(async () => {
@@ -307,7 +308,7 @@ const homeStage = () => (innerWidth > 760 ? { x: 0, y: innerHeight * 0.03, w: in
     await document.fonts.load('40px Rakkas', 'Bellylight')
     place(first); world.setTitle($('title')); addEventListener('resize', () => world.setTitle($('title')))
     homeButtons(); requestAnimationFrame(frame)
-    for (const n of ORDER.slice(1)) await world.load(n, animals[n].look) // fetched while you play the first one
+    for (const n of ORDER.slice(1)) await world.load(n, animals[n].look).catch(() => {}) // fetched while you play the first one; begin() tries again if this fails
   } catch (e) {
     console.error(e)
     $('broken').hidden = false; $('broken').textContent = 'The clay did not load. Check the connection and reload the page.'

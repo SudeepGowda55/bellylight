@@ -158,7 +158,7 @@ export function createWorld(canvas) {
       const throat = new THREE.Mesh(roomGeo, roomMat) // seen from outside through the neck
       return { name, look, shell, level, field: makeField(shell, new Int8Array(clay)), box, height: box.max.y - box.min.y,
         out: out.add(skin, mirror, throat), room: room.add(new THREE.Mesh(roomGeo, roomMat), buildLodgers(level.lodgers, lodgerMaterial(shared))) }
-    })())
+    })().catch((e) => { cache.delete(name); throw e })) // so the next call tries again
     return cache.get(name)
   }
   function show(animal) {
