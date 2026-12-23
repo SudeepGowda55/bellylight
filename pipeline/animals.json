@@ -5,7 +5,7 @@
       "mm": 203
     },
     "museumMm": [101, 203, 152],
-    "level": { "spacing": 19, "cards": 8, "lessons": true },
+    "level": { "spacing": 19, "cards": 6, "lessons": true },
     "look": {
       "title": "The cat",
       "about": "Feline Vessel, Recuay people, Central Andes. 20.3 cm tall.",
@@ -65,5 +65,41 @@
       "back left leg": [0.5, -0.2, -0.6],
       "back right leg": [-0.42, -0.2, -0.6]
     }
+  },
+  "jaguar": {
+    "scaleTo": { "axis": 1, "mm": 177 },
+    "ofRealSize": 0.6,
+    "museumMm": [221, 295, 298],
+    "level": { "spacing": 19, "cards": 3 },
+    "look": {
+      "title": "The jaguar",
+      "about": "Animal Effigy Vessel, Costa Rica, 1000–1550. Really 29.5 cm tall, shown at 60%.",
+      "museum": "https://clevelandart.org/art/1997.3",
+      "skin": [1.0, 0.86, 0.72],
+      "wall": [[0.74, 0.12, 0.17], [0.95, 0.33, 0.27], [1.0, 0.82, 0.74]],
+      "paint": { "frieze": [0, 1, 0, -49] },
+      "turn": 38
+    },
+    "open": true,
+    "mouth": { "at": [0, 0.94, -0.2], "radius": 0.5 },
+    "parts": { "body": [0, -0.3, -0.2], "head": [0, 0.05, 0.6], "neck": [0, 0.5, -0.2], "left foot": [0.3, -0.75, 0.3], "right foot": [-0.3, -0.75, 0.3] }
+  },
+  "standing-jaguar": {
+    "scaleTo": { "axis": 1, "mm": 190 },
+    "ofRealSize": 0.55,
+    "museumMm": [270, 346, 276],
+    "level": { "spacing": 19, "cards": 3 },
+    "look": {
+      "title": "The standing jaguar",
+      "about": "Vessel: Jaguar(?), Costa Rica, about 1000–1550. Really 34.6 cm tall, shown at 55%.",
+      "museum": "https://clevelandart.org/art/1969.108",
+      "skin": [1.0, 0.60, 0.34],
+      "wall": [[0.82, 0.40, 0.05], [0.99, 0.66, 0.17], [1.0, 0.94, 0.76]],
+      "paint": { "frieze": [0, 1, 0, -54] },
+      "turn": 40
+    },
+    "open": true,
+    "mouth": { "at": [-0.03, 0.93, -0.15], "radius": 0.47 },
+    "parts": { "body": [0, 0, -0.15], "head": [0, 0.42, 0.5], "neck": [0, 0.6, -0.15], "back leg": [0, -0.7, -0.62] }
   }
 }

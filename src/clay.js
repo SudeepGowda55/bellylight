@@ -96,7 +96,7 @@ export function skinMaterial(shared, paint, tint) {
     vertexShader: `attribute float shade; varying vec3 vP, vN, vW; varying float vS;
       void main(){ vP = position; vN = normal; vS = shade; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `${NOISE}
-      uniform vec3 lamp, hit, target, base; uniform float glow, spot, hint, time, mirror, ground; uniform vec4 dots, band, frieze, lips; uniform float lipsFrom; varying vec3 vP, vN, vW; varying float vS;
+      uniform vec3 lamp, hit, target, base; uniform float glow, spot, hint, time, mirror, ground, dim; uniform vec4 dots, band, frieze, lips; uniform float lipsFrom; varying vec3 vP, vN, vW; varying float vS;
       void main(){
         vec3 p = vP, n = normalize(vN);
         float low = noise(p * .05 + 3.), grit = noise(p * 1.7);
@@ -104,7 +104,7 @@ export function skinMaterial(shared, paint, tint) {
         vec3 a = base * (.84 + .22 * low + .08 * grit);
         // painted after the photo: a net of dots, a red band, a frieze
         float dd = dot(p, dots.xyz) + dots.w;
-        if (dd > 0.) { vec2 c = cells(p / 4.6); a = mix(a, mix(vec3(.30, .11, .13), a * 1.08, smoothstep(.12, .20, c.y - c.x)), smoothstep(0., 2.5, dd)); }
+        if (dd > 0.) { vec2 c = cells(p / 6.2); a = mix(a, mix(vec3(.42, .16, .17), a * 1.08, smoothstep(.05, .13, c.y - c.x)), smoothstep(0., 2.5, dd)); }
         float ld = abs(dot(p, lips.xyz) + lips.w);
         a = mix(a, vec3(.74, .12, .07), smoothstep(6., 6.8, ld) * (1. - smoothstep(10.6, 11.4, ld)) * smoothstep(0., 2., p.z - lipsFrom) * (.75 + .25 * grit));
         float bd = abs(dot(p, band.xyz) + band.w + 1.2 * noise(p * .12));
@@ -118,11 +118,11 @@ export function skinMaterial(shared, paint, tint) {
         // dusk outside: a lilac key, a pink rim, and the ground's own colour from below
         vec3 v = normalize(cameraPosition - vW), wn = n;
         float key = max(0., dot(wn, normalize(vec3(-.5, .75, .6)))), rim = pow(1. - max(0., dot(wn, v)), 2.6);
-        vec3 c = a * (vec3(.24, .13, .27) + vec3(1., .74, 1.02) * key + vec3(.30, .06, .24) * max(0., -wn.y));
+        vec3 c = a * (1. - .32 * dim) * (vec3(.24, .13, .27) + vec3(1., .74, 1.02) * key + vec3(.30, .06, .24) * max(0., -wn.y));
         c += vec3(1., .36, .72) * rim * .38 * (.35 + max(0., dot(wn, normalize(vec3(.8, .3, -.5)))));
         // candle light coming through the wall
         vec3 l = lamp - p; float d = length(l), through = max(0., dot(-n, l / d) * .8 + .2);
-        float g = glow * through * 2600. / (d * d + 620.);
+        float g = glow * through * 3700. / (d * d + 640.);
         g *= mix(.22, 1., vS) * (.82 + .36 * noise(p * .11 + 20.));
         c += a * mix(vec3(1., .10, .03), vec3(1.25, .62, .16), clamp(g * .55, 0., 1.)) * g * 1.5;
         // where the lens is looking

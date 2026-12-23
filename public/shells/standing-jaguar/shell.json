@@ -1,0 +1,66 @@
+{
+ "name": "standing-jaguar",
+ "open": true,
+ "wallMm": 5.0,
+ "scaleMmPerUnit": 100.0246,
+ "sizeMm": [
+  144.2,
+  190.0,
+  144.3
+ ],
+ "museumMm": [
+  270,
+  346,
+  276
+ ],
+ "grid": {
+  "dims": [
+   158,
+   203,
+   158
+  ],
+  "origin": [
+   -78.3648,
+   -101.1767,
+   -78.3141
+  ],
+  "voxelMm": 1.0,
+  "mmPerStep": 0.1
+ },
+ "pivot": [
+  -2.726,
+  92.724,
+  -14.893
+ ],
+ "neckAxis": [
+  0.00768,
+  0.99888,
+  -0.04666
+ ],
+ "hole": {
+  "radiusMm": 28.5,
+  "bottomMm": -8.0,
+  "dimpleRadiusMm": 30.5,
+  "dimpleDepthMm": 3.0,
+  "neckOuterRadiusMm": 34.0
+ },
+ "roomMm3": 751262,
+ "roomLowMm": [
+  -59.6,
+  -90.1,
+  -61.0
+ ],
+ "roomHighMm": [
+  59.9,
+  92.3,
+  55.0
+ ],
+ "parts": {
+  "body": "joined",
+  "head": "joined",
+  "neck": "joined",
+  "back leg": "solid"
+ },
+ "cutOff": [],
+ "faces": 150277
+}

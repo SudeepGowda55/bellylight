@@ -10,14 +10,14 @@ import { KINDS } from './kinds.js'
 
 export const VIEW = 70 // degrees across the lens picture
 
-async function unzip(url) {
+export async function unzip(url) {
   const res = await fetch(url)
   if (!res.ok) throw Error(`${url}: ${res.status}`)
   const buf = await res.arrayBuffer(), head = new Uint8Array(buf, 0, 2)
   if (head[0] !== 0x1f || head[1] !== 0x8b) return buf // the host already unpacked it
   return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
-const glb = async (url) => (await new GLTFLoader().parseAsync(await unzip(url), '')).scene.getObjectByProperty('isMesh', true).geometry
+export const glb = async (url) => (await new GLTFLoader().parseAsync(await unzip(url), '')).scene.getObjectByProperty('isMesh', true).geometry
 
 /** How clear each point is of lodgers: 0 right at one, 1 in the open. */
 function shadeFrom(geo, lodgers, wall, inner, outer) {
@@ -44,7 +44,7 @@ export function createWorld(canvas) {
   let ratio = Math.min(devicePixelRatio, 1.75)
   const v3 = () => ({ value: new THREE.Vector3() }), f = (v = 0) => ({ value: v })
   const shared = { lamp: v3(), eye: v3(), mouth: v3() }
-  const skinU = { lamp: v3(), hit: v3(), target: v3(), glow: f(), spot: f(), hint: f(), time: f(), ground: f(), mirror: f() }
+  const skinU = { lamp: v3(), hit: v3(), target: v3(), glow: f(), spot: f(), hint: f(), time: f(), ground: f(), mirror: f(), dim: f() }
 
   // Outside
   const behind = new THREE.Scene(), outside = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, 10, 6000)
@@ -142,14 +142,22 @@ export function createWorld(canvas) {
         unzip(`${dir}/clay.i8.gz`), glb(`${dir}/skin.glb.gz`), glb(`${dir}/room.glb.gz`)])
       for (const g of [skinGeo, roomGeo]) g.computeVertexNormals()
       shadeFrom(roomGeo, level.lodgers, 0, 0.55, 1.5); shadeFrom(skinGeo, level.lodgers, shell.wallMm, 0.5, 1.15)
+      const out = new THREE.Group(), room = new THREE.Group()
       const skinMat = skinMaterial(skinU, look.paint, look.skin), roomMat = roomMaterial(shared, look.wall)
       const mirrorMat = skinMaterial({ ...skinU, mirror: f(1) }, look.paint, look.skin); mirrorMat.transparent = true
       skinGeo.computeBoundingBox()
       const box = skinGeo.boundingBox, skin = new THREE.Mesh(skinGeo, skinMat), mirror = new THREE.Mesh(skinGeo, mirrorMat)
       mirror.scale.y = -1; mirror.position.y = 2 * box.min.y; mirror.renderOrder = -7
+      if (shell.open) { // a wide mouth gets a lid that holds the rod
+        const r = shell.hole.radiusMm + 1.5, lid = new THREE.CylinderGeometry(r, r, 5, 64), stand = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...shell.neckAxis))
+        lid.setAttribute('paint', new THREE.Float32BufferAttribute(Array.from({ length: lid.attributes.position.count }, () => [0.42, 0.10, 0.42, 0.7]).flat(), 4))
+        lid.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...shell.pivot).addScaledVector(new THREE.Vector3(...shell.neckAxis), -1), stand, new THREE.Vector3(1, 1, 1)))
+        room.add(new THREE.Mesh(lid, lodgerMaterial(shared))); out.add(new THREE.Mesh(lid, plum))
+        for (const [ringR, tube] of [[r, 1.6], [6, 1.5]]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(ringR, tube, 12, 72).rotateX(Math.PI / 2), brass); ring.quaternion.copy(stand); ring.position.set(...shell.pivot).addScaledVector(new THREE.Vector3(...shell.neckAxis), 1.6); out.add(ring) }
+      }
       const throat = new THREE.Mesh(roomGeo, roomMat) // seen from outside through the neck
       return { name, look, shell, level, field: makeField(shell, new Int8Array(clay)), box, height: box.max.y - box.min.y,
-        out: new THREE.Group().add(skin, mirror, throat), room: new THREE.Group().add(new THREE.Mesh(roomGeo, roomMat), buildLodgers(level.lodgers, lodgerMaterial(shared))) }
+        out: out.add(skin, mirror, throat), room: room.add(new THREE.Mesh(roomGeo, roomMat), buildLodgers(level.lodgers, lodgerMaterial(shared))) }
     })())
     return cache.get(name)
   }
@@ -207,13 +215,13 @@ export function createWorld(canvas) {
     up.set(...pose.dir).negate(); back.set(...pose.up); right.crossVectors(up, back)
     rod.quaternion.setFromRotationMatrix(basis.makeBasis(right, up, back)); rod.position.set(...add(now.shell.pivot, pose.dir, pose.depth - 1))
     // camera: the animal fills `stage`, wherever that is
-    const mid = now.box.min.y + now.height * 0.54, span = now.height * 1.5, a = (turn * Math.PI) / 180, e = (tilt * Math.PI) / 180
-    const fit = Math.min(stage.h, stage.w * 1.18), full = (span * H) / fit, dist = full / 2 / Math.tan((camera.fov * Math.PI) / 360)
+    const tall = now.shell.open ? 1 : 0, mid = now.box.min.y + now.height * (0.54 + 0.12 * tall), span = now.height * (1.5 + 0.25 * tall), a = (turn * Math.PI) / 180, e = (tilt * Math.PI) / 180
+    const fit = Math.min(stage.h, stage.w * 1.36), full = (span * H) / fit, dist = full / 2 / Math.tan((camera.fov * Math.PI) / 360)
     camera.aspect = W / H; camera.position.set(Math.sin(a) * Math.cos(e) * dist, mid + Math.sin(e) * dist, Math.cos(a) * Math.cos(e) * dist); camera.lookAt(0, mid, 0)
     camera.setViewOffset(W, H, W / 2 - (stage.x + stage.w / 2), H / 2 - (stage.y + stage.h / 2), W, H)
     camera.updateMatrixWorld(); motes.material.uniforms.size.value = ratio * (fit / H)
     back.set(...tip).project(camera)
-    const su = sky.material.uniforms; su.at.value.set(back.x / 2 + 0.5, back.y / 2 + 0.5); su.aspect.value = W / H; su.dim.value = dim
+    const su = sky.material.uniforms; su.at.value.set(back.x / 2 + 0.5, back.y / 2 + 0.5); su.aspect.value = W / H; su.dim.value = skinU.dim.value = dim
     word.material.uniforms.show.value = title; word.visible = title > 0.01 && !!word.material.uniforms.map.value
     gl.setViewport(0, 0, W, H); gl.setClearColor(0x2a0633, 1); gl.clear(); gl.render(behind, flat); gl.render(outside, camera)
     if (eye && open > 0.01) {

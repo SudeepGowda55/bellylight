@@ -74,11 +74,11 @@ async function begin(i) {
   if (next !== animal || mode === 'home') await arrive(next)
   card = deck[i].card; shots = 0; misses = 0; still = 0; idle = 0; touched = false; hint = 0
   body.classList.remove('compare')
-  body.classList.toggle('no-slide', lesson() === 'roll'); body.classList.toggle('no-shutter', ['roll', 'slide', 'swing'].includes(lesson()))
+  body.classList.toggle('no-slide', lesson() === 'roll'); body.classList.toggle('no-swing', lesson() === 'slide'); body.classList.toggle('no-shutter', ['roll', 'slide', 'swing'].includes(lesson()))
   $('wanted').src = $('ghost').src = world.photo(card.pose); $('caption').textContent = captionOf(card)
   $('card').parentElement.classList.remove('deal'); void $('card').offsetWidth; $('card').parentElement.classList.add('deal')
   const after = deck[i - 1]?.card.lesson === 'straight'
-  say(...(SAY[lesson()] ?? (after ? ['Angled lens again', 'It reaches walls the straight one cannot. Look for the same lodgers.'] : ['Find this spot', 'Swing, slide and turn until your picture matches.'])))
+  say(...(SAY[lesson()] ?? (after ? ['Angled lens again', 'It reaches walls the straight one cannot.'] : ['Find this spot', 'Swing, slide and turn until your picture matches.'])))
   drawStrip()
   lensTo = lesson() === 'straight' ? 0 : 30
   mode = 'moving'
@@ -128,7 +128,7 @@ function shoot(auto = false) {
   const good = [centre <= 1 && 'centred', skew <= 1 && 'square-on', distance <= 1 && 'the right distance'].filter(Boolean).join(' and ')
   const why = { centre: 'the middle of the photo is off to one side', angle: 'you are looking at it from the wrong side', distance: r.tooClose ? 'you are too close' : 'you are too far away' }[r.off]
   const help = misses >= 2 ? ` The blue ring on ${animal.look.title.toLowerCase()} marks the spot: bring your light to it.` : ''
-  wild ? say('Another part of the belly', (misses >= 2 ? '' : 'Compare the lodgers in the two pictures.') + help)
+  wild ? say('Another part of the belly', (misses >= 2 ? '' : 'Look for the same beads and beetles.') + help)
     : say(good ? `${cap(good)}, but ${{ centre: 'not centred', angle: 'not square-on', distance: r.tooClose ? 'too close' : 'too far' }[r.off]}` : 'Nearly', `${cap(why)}.` + help)
 }
 
@@ -137,7 +137,7 @@ function win() {
   const src = world.photo(pose)
   prints[at] = { src, shots, caption: captionOf(card) }; save()
   say(shots === 1 ? 'Got it' : `Got it, in ${shots} shots`, '', true)
-  fly(src, $('strip').querySelectorAll('li:not(.gap)')[at])
+  fly(src, $('strip').children[at])
   winTimer = setTimeout(() => begin(at + 1), 2100)
 }
 function fly(src, to) {

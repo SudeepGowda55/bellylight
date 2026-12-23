@@ -65,6 +65,7 @@ function card(pose) {
   const spot = add(tip, look, mm), i = nearest(spot)
   if (i < 0 || !isWall[i] || angle(at(nor, i), look.map((v) => -v)) > 28) return null
   if (pose.lens ? (cover[i] & 3) !== 2 : !(cover[i] & 1)) return null // angled cards: this patch is out of reach for the straight lens
+  if (lodgers.some((l) => { const d = sub(add(l.at, l.normal, 2), tip), m = Math.hypot(...d); return m < 24 && angle(look, unit(d)) < VIEW + 20 })) return null // nothing pressed against the lens
   const view = inView(pose)
   if (view.length < 2 || view[0].off > 13 || new Set(view.map((v) => v.l.kind)).size < 2) return null
   // room to wobble: the rod can move 4 degrees any way and 3 mm deeper
