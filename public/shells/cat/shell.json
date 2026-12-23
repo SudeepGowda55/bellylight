@@ -1,0 +1,70 @@
+{
+ "name": "cat",
+ "wallMm": 5.0,
+ "scaleMmPerUnit": 106.8473,
+ "sizeMm": [
+  102.0,
+  203.0,
+  147.9
+ ],
+ "museumMm": [
+  101,
+  203,
+  152
+ ],
+ "grid": {
+  "dims": [
+   116,
+   216,
+   161
+  ],
+  "origin": [
+   -57.2076,
+   -107.6738,
+   -80.1993
+  ],
+  "voxelMm": 1.0,
+  "mmPerStep": 0.1
+ },
+ "pivot": [
+  0.114,
+  29.022,
+  -49.654
+ ],
+ "neckAxis": [
+  -0.00234,
+  0.93541,
+  -0.35357
+ ],
+ "hole": {
+  "radiusMm": 14.75,
+  "bottomMm": -20.0,
+  "dimpleRadiusMm": 16.75,
+  "dimpleDepthMm": 14.0,
+  "neckOuterRadiusMm": 19.75
+ },
+ "roomMm3": 537090,
+ "roomLowMm": [
+  -45.6,
+  -96.4,
+  -69.1
+ ],
+ "roomHighMm": [
+  45.1,
+  93.4,
+  66.2
+ ],
+ "parts": {
+  "body": "joined",
+  "head": "joined",
+  "front left leg": "joined",
+  "front right leg": "joined",
+  "back left leg": "joined",
+  "back right leg": "joined",
+  "left ear": "joined",
+  "right ear": "joined",
+  "rider": "joined"
+ },
+ "cutOff": [],
+ "faces": 132097
+}
