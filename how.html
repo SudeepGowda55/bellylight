@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it was made · Bellylight</title>
+<meta name="description" content="From one museum photo to a generated clay cat, to a hollow room, to the photos worth asking for: how the levels of Bellylight are made.">
+<meta name="theme-color" content="#2a0633">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<!--share-->
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/how.css">
+</head>
+<body class="how">
+<header><a class="brand" href="/">Bellylight</a><nav><a href="/how.html" aria-current="page">How it was made</a><a class="go small" href="/">Play</a></nav></header>
+<main>
+  <div class="open">
+    <h1>One photo in.<br>A room out.</h1>
+    <p>AI made the clay animals. Nobody was meant to look inside them, and the inside is the whole game.</p>
+  </div>
+
+  <div class="story">
+    <div class="still"><canvas id="cut" role="img" aria-label="The generated cat, cut in half to show the hollow room inside it"></canvas><img id="photo" src="/made/cat-photo.jpg" width="1033" height="1100" alt="Side view of a clay feline vessel with a small animal on its head and an open neck on its back"></div>
+    <article><div><h2>A museum photo</h2><p>The Feline Vessel was made by the Recuay people of the Central Andes, about 1 to 700 CE. It is 20.3 cm tall. The Cleveland Museum of Art gives this photo away under CC0.</p><p><a href="https://clevelandart.org/art/2009.9">See the real one</a></p></div></article>
+    <article><div><h2>A generated model</h2><p>Meshy 6 Lite turned that one photo into a closed shape of 87,798 triangles. It guessed the far side. The neck came out as a shallow dimple, and there was nothing behind it.</p></div></article>
+    <article><div><h2>A hollow room</h2><p>A script scales the model to the museum's height, works out how deep every point is in the clay, and removes all that lies more than 5 mm in. Then it cuts the neck open. This slice is read from the same file the game uses to stop your rod at the walls.</p></div></article>
+    <article><div><h2>Photos worth asking for</h2><p>The card finder tried <b id="tried">over a million</b> rod positions in the cat and kept <b id="kept">a few</b>. A photo must be reachable, show at least two of the small things in the walls, and need the angled lens.</p>
+      <ul class="key"><li class="a">Only the 30-degree lens can photograph it: 20.1%</li><li class="b">The straight lens can too: 16.7%</li><li class="c">Neither can: 63.2%</li></ul></div></article>
+  </div>
+
+  <div class="paper">
+    <section>
+      <h2>What is real, what is made up</h2>
+      <div class="two">
+        <div><h3>Real</h3><ul><li>The museum photos, sizes and descriptions</li><li>The three pots, all in the Cleveland Museum of Art</li><li>The numbers on this page, measured on the generated shapes</li></ul></div>
+        <div><h3>Made up</h3><ul><li>The inside of every animal. The real pots may be quite different</li><li>The 5 mm wall, the ridges and the finger marks</li><li>The glow, the lids and the beetles, beads, seeds and shells</li><li>The backs and undersides, which Meshy guessed from one photo</li><li>The paint, which only loosely follows the photos</li></ul></div>
+      </div>
+      <p>The two jaguars are really 29.5 and 34.6 cm tall. The game shows them at 60% and 55%, so that one small lamp can fill the room.</p>
+    </section>
+
+    <section>
+      <h2>Three animals got in, two did not</h2>
+      <p>Before measuring anything I wrote down a rule: the 30-degree lens had to reach at least 15% of the inside wall that a straight lens cannot. An animal that missed it was out.</p>
+      <div class="table"><table>
+        <thead><tr><th>Animal</th><th>Straight lens</th><th>30-degree lens</th><th>Only 30-degree</th><th></th></tr></thead>
+        <tbody id="results"></tbody>
+      </table></div>
+      <p>Shares of the inside wall that can be photographed centred, square-on and from 10 to 60 mm. The bird's neck was long and narrow. The frog's was too thin for the rod.</p>
+    </section>
+
+    <section>
+      <h2>The real pots, and what Meshy made of them</h2>
+      <div class="shots"><figure><div><img loading="lazy" src="/made/cat-photo.jpg" alt="Museum photo: a clay cat with four legs and an open neck on its back"><img loading="lazy" src="/made/meshy-cat.jpg" alt="The grey model of it in Meshy"></div><figcaption>Feline Vessel. The menu open in the picture is the download</figcaption></figure><figure><div><img loading="lazy" src="/made/jaguar-photo.jpg" alt="Museum photo: a wide clay jar with a jaguar head and folded forelegs on its front"><img loading="lazy" src="/made/meshy-jaguar.jpg" alt="The grey model of it in Meshy"></div><figcaption>Animal Effigy Vessel</figcaption></figure><figure><div><img loading="lazy" src="/made/standing-jaguar-photo.jpg" alt="Museum photo: a painted clay jar standing on jaguar legs"><img loading="lazy" src="/made/meshy-standing-jaguar.jpg" alt="The grey model of it in Meshy"></div><figcaption>Vessel: Jaguar(?)</figcaption></figure></div>
+    </section>
+
+    <section>
+      <h2>The lens is not my idea</h2>
+      <p>Lenses that look 30 degrees off to the side are standard in keyhole surgery, and simulators for them already exist. One runs in the browser and is free: the <a href="https://github.com/sherifsamy0006/tmj-arthroscopy-simulator">TMJ arthroscopy simulator</a>. Bellylight is a puzzle. It does not train anyone for surgery.</p>
+    </section>
+
+    <section class="credits">
+      <h2>Credits</h2>
+      <p>3D models generated with <a href="https://www.meshy.ai">Meshy</a>, used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. I scaled them, hollowed them and cut their necks open.</p>
+      <p>Photos: <a href="https://clevelandart.org/art/2009.9">Feline Vessel 2009.9</a>, <a href="https://clevelandart.org/art/1997.3">Animal Effigy Vessel 1997.3</a> and <a href="https://clevelandart.org/art/1969.108">Vessel: Jaguar(?) 1969.108</a>, Cleveland Museum of Art, CC0. The museum has no part in this game.</p>
+      <p>Drawn with three.js. Type: Rakkas and Afacad. All sound is made in the browser.</p>
+      <p><a class="go" href="/">Look inside</a></p>
+    </section>
+  </div>
+</main>
+<script type="module" src="/src/how.js"></script>
+</body>
+</html>

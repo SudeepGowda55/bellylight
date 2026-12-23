@@ -1,0 +1,35 @@
+body.how { background: linear-gradient(#2a0633, #6d0f5c 60vh, #3d0642 140vh); }
+.how header { position: sticky; top: 0; background: #2a0633; }
+.how .go.small { font-size: 18px; padding: 6px 18px 7px; border-radius: 11px 11px 16px 16px; box-shadow: 0 3px 0 #b4541f; }
+.open { min-height: 74vh; padding: 8vh max(5vw, 20px) 0; }
+.open h1 { font: 400 clamp(58px, 12.5vw, 200px)/.86 var(--display); letter-spacing: -.012em; background: radial-gradient(circle at 62% 74%, #fff0b4, #ffb347 22%, #ff6aa8 58%); background-clip: text; -webkit-background-clip: text; color: transparent; padding-bottom: .12em; }
+.open p { font-size: clamp(21px, 2vw, 27px); max-width: 27em; margin-top: 8px; }
+a { text-decoration-color: var(--pink); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.story { position: relative; }
+.still { position: sticky; top: 0; height: 100vh; margin-bottom: -100vh; overflow: hidden; }
+.still canvas { width: 100%; height: 100%; display: block; }
+#photo { position: absolute; right: 9vw; top: 50%; height: 70vh; width: auto; translate: 0 -50%; rotate: 2deg; border: 14px solid #fffaf2; border-bottom-width: 44px; border-radius: 4px; box-shadow: 0 30px 80px #12001a; }
+.story article { position: relative; height: 130vh; display: flex; align-items: center; padding: 0 max(5vw, 20px); pointer-events: none; }
+.story article > div { width: min(430px, 38vw); background: #fffaf2; color: var(--ink); padding: 26px 28px 28px; border-radius: 6px; pointer-events: auto; box-shadow: 0 20px 60px #12001a99; }
+.story h2, .paper h2 { font: 400 clamp(34px, 3.4vw, 50px)/1 var(--display); margin-bottom: 14px; }
+.story p + p, .story ul { margin-top: 14px; }
+.key { list-style: none; padding: 0; line-height: 1.25; display: grid; gap: 9px; }
+.key li { padding-left: 30px; position: relative; } .key li::before { content: ''; position: absolute; left: 0; top: 2px; width: 19px; height: 19px; border-radius: 50%; background: var(--k); box-shadow: inset 0 0 0 1.5px #2b073044; }
+.key .a { --k: #ff8f1f; } .key .b { --k: #7df3ff; } .key .c { --k: #7a3b86; }
+.paper { background: #fffaf2; color: var(--ink); padding: 11vh max(5vw, 20px) 12vh; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 11vh; }
+.paper section { position: static; min-width: 0; max-width: 1180px; width: 100%; margin: 0 auto; }
+.paper p { max-width: 40em; margin-top: 14px; font-size: 21px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 22px; }
+.two > div { background: #4a0f52; color: var(--cream); border-radius: 6px 6px 40px 40px; padding: 24px 30px 34px; } .two > div:first-child { background: var(--amber); color: var(--ink); }
+.two h3 { font: 400 32px/1 var(--display); margin-bottom: 10px; } .two ul { padding-left: 20px; font-size: 20px; } .two li { margin-top: 6px; }
+.table { overflow-x: auto; margin-top: 22px; } table { border-collapse: collapse; width: 100%; font-size: 20px; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; } th, td { padding: 11px 14px 11px 0; border-bottom: 2px solid #e6c9e4; white-space: nowrap; } td b { color: #b03a00; }
+td .in { background: var(--amber); padding: 2px 12px; border-radius: 20px; font-weight: 600; } td .out { background: #e6c9e4; padding: 2px 12px; border-radius: 20px; font-weight: 600; }
+.shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; } figure { margin: 0; } .shots div { display: grid; gap: 6px; border-radius: 6px 6px 32px 32px; overflow: hidden; } .shots img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; } figcaption { margin-top: 8px; }
+.credits .go { display: inline-block; text-decoration: none; margin-top: 14px; }
+@media (max-width: 760px) {
+  .how nav a[aria-current] { display: none; } .open { min-height: 62vh; }
+  #photo { right: auto; left: 50%; top: 74px; height: 42vh; translate: -50% 0; border-width: 9px; border-bottom-width: 26px; }
+  .story article { align-items: center; padding: 0 14px; height: 120vh; } .story article > div { width: 100%; padding: 20px; }
+  .two, .shots { grid-template-columns: 1fr; } th, td { padding-right: 18px; }
+}
