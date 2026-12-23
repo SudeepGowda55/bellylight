@@ -40,3 +40,7 @@ Patches are the vertices of the cavity mesh weighted by area. The share is of th
 
 - The same with 4 mm and 6 mm walls, and with a distance limit of 90 mm.
 - A rerun at 1 degree and 1 mm. If the 30-only share moves more than 2 points, the main number is not settled and that is said.
+
+## Amendments
+
+- After the first run (30-only share 20.1%, already a pass): the tilt check in rule 2 counted directions where the tip never left the mouth, so it could not fail. It now counts only directions that let the rod in at least 40 mm. This is stricter. The lens thresholds and the coverage method did not change.
