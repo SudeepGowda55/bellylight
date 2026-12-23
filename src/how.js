@@ -14,7 +14,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 const dir = `${import.meta.env.BASE_URL}shells/cat`
 const [shell, level, clay, rawGeo, skinGeo, roomGeo] = await Promise.all([
   fetch(`${dir}/shell.json`).then((r) => r.json()), fetch(`${dir}/level.json`).then((r) => r.json()),
-  unzip(`${dir}/clay.i8.gz`), glb(`${dir}/raw.glb.gz`), glb(`${dir}/skin.glb.gz`), glb(`${dir}/room.glb.gz`)])
+  unzip(`${dir}/clay.i8.z`), glb(`${dir}/raw.glb.z`), glb(`${dir}/skin.glb.z`), glb(`${dir}/room.glb.z`)])
 document.getElementById('tried').textContent = level.tried.toLocaleString('en'); document.getElementById('kept').textContent = level.kept.toLocaleString('en')
 
 const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })

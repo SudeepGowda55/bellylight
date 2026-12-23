@@ -10,14 +10,16 @@ import { KINDS } from './kinds.js'
 
 export const VIEW = 70 // degrees across the lens picture
 
-export async function unzip(url) {
+/** Fetch and unpack. `tell(bytes)` hears about every piece as it arrives. */
+export async function unzip(url, tell) {
   const res = await fetch(url)
   if (!res.ok) throw Error(`${url}: ${res.status}`)
-  const buf = await res.arrayBuffer(), head = new Uint8Array(buf, 0, 2)
+  const counted = tell ? new Response(res.body.pipeThrough(new TransformStream({ transform(bit, out) { tell(bit.length); out.enqueue(bit) } }))) : res
+  const buf = await counted.arrayBuffer(), head = new Uint8Array(buf, 0, 2)
   if (head[0] !== 0x1f || head[1] !== 0x8b) return buf // the host already unpacked it
   return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
-export const glb = async (url) => (await new GLTFLoader().parseAsync(await unzip(url), '')).scene.getObjectByProperty('isMesh', true).geometry
+export const glb = async (url, tell) => (await new GLTFLoader().parseAsync(await unzip(url, tell), '')).scene.getObjectByProperty('isMesh', true).geometry
 
 /** How clear each point is of lodgers: 0 right at one, 1 in the open. */
 function shadeFrom(geo, lodgers, wall, inner, outer) {
@@ -43,8 +45,9 @@ export function createWorld(canvas) {
   gl.autoClear = false
   let ratio = Math.min(devicePixelRatio, 1.75)
   const v3 = () => ({ value: new THREE.Vector3() }), f = (v = 0) => ({ value: v })
-  const shared = { lamp: v3(), eye: v3(), mouth: v3() }
-  const skinU = { lamp: v3(), hit: v3(), target: v3(), glow: f(), spot: f(), hint: f(), time: f(), ground: f(), mirror: f(), dim: f() }
+  const knife = f(1e4) // in the arrival the animal is cut open: clay with a larger x is not drawn
+  const shared = { lamp: v3(), eye: v3(), mouth: v3(), knife }
+  const skinU = { lamp: v3(), hit: v3(), target: v3(), glow: f(), spot: f(), hint: f(), time: f(), ground: f(), mirror: f(), dim: f(), bare: f(), knife }
 
   // Outside
   const behind = new THREE.Scene(), outside = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, 10, 6000)
@@ -134,15 +137,15 @@ export function createWorld(canvas) {
   let now = null // the animal on the table
   const cache = new Map()
 
-  function load(name, look) {
+  function load(name, look, tell) {
     if (!cache.has(name)) cache.set(name, (async () => {
       const dir = `${import.meta.env.BASE_URL}shells/${name}`
       const [shell, level, clay, skinGeo, roomGeo] = await Promise.all([
         fetch(`${dir}/shell.json`).then((r) => r.json()), fetch(`${dir}/level.json`).then((r) => r.json()),
-        unzip(`${dir}/clay.i8.gz`), glb(`${dir}/skin.glb.gz`), glb(`${dir}/room.glb.gz`)])
+        unzip(`${dir}/clay.i8.z`, tell), glb(`${dir}/skin.glb.z`, tell), glb(`${dir}/room.glb.z`, tell)])
       for (const g of [skinGeo, roomGeo]) g.computeVertexNormals()
       shadeFrom(roomGeo, level.lodgers, 0, 0.55, 1.5); shadeFrom(skinGeo, level.lodgers, shell.wallMm, 0.5, 1.15)
-      const out = new THREE.Group(), room = new THREE.Group()
+      const out = new THREE.Group(), room = new THREE.Group(), fitting = new THREE.Group() // fitting: the lid, which is ours and not Meshy's
       const skinMat = skinMaterial(skinU, look.paint, look.skin), roomMat = roomMaterial(shared, look.wall)
       const mirrorMat = skinMaterial({ ...skinU, mirror: f(1) }, look.paint, look.skin); mirrorMat.transparent = true
       skinGeo.computeBoundingBox()
@@ -152,12 +155,13 @@ export function createWorld(canvas) {
         const r = shell.hole.radiusMm + 1.5, lid = new THREE.CylinderGeometry(r, r, 5, 64), stand = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...shell.neckAxis))
         lid.setAttribute('paint', new THREE.Float32BufferAttribute(Array.from({ length: lid.attributes.position.count }, () => [0.42, 0.10, 0.42, 0.7]).flat(), 4))
         lid.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...shell.pivot).addScaledVector(new THREE.Vector3(...shell.neckAxis), -1), stand, new THREE.Vector3(1, 1, 1)))
-        room.add(new THREE.Mesh(lid, lodgerMaterial(shared))); out.add(new THREE.Mesh(lid, plum))
-        for (const [ringR, tube] of [[r, 1.6], [6, 1.5]]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(ringR, tube, 12, 72).rotateX(Math.PI / 2), brass); ring.quaternion.copy(stand); ring.position.set(...shell.pivot).addScaledVector(new THREE.Vector3(...shell.neckAxis), 1.6); out.add(ring) }
+        room.add(new THREE.Mesh(lid, lodgerMaterial(shared))); fitting.add(new THREE.Mesh(lid, plum))
+        for (const [ringR, tube] of [[r, 1.6], [6, 1.5]]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(ringR, tube, 12, 72).rotateX(Math.PI / 2), brass); ring.quaternion.copy(stand); ring.position.set(...shell.pivot).addScaledVector(new THREE.Vector3(...shell.neckAxis), 1.6); fitting.add(ring) }
       }
-      const throat = new THREE.Mesh(roomGeo, roomMat) // seen from outside through the neck
-      return { name, look, shell, level, field: makeField(shell, new Int8Array(clay)), box, height: box.max.y - box.min.y,
-        out: out.add(skin, mirror, throat), room: room.add(new THREE.Mesh(roomGeo, roomMat), buildLodgers(level.lodgers, lodgerMaterial(shared))) }
+      const throat = new THREE.Mesh(roomGeo, roomMat) // seen from outside through the neck, or when cut open
+      const lodgers = buildLodgers(level.lodgers, lodgerMaterial(shared)), guests = lodgers.clone(); guests.visible = false
+      return { name, look, shell, level, fitting, guests, field: makeField(shell, new Int8Array(clay)), box, height: box.max.y - box.min.y,
+        out: out.add(skin, mirror, throat, fitting, guests), room: room.add(new THREE.Mesh(roomGeo, roomMat), lodgers) }
     })().catch((e) => { cache.delete(name); throw e })) // so the next call tries again
     return cache.get(name)
   }
@@ -204,11 +208,11 @@ export function createWorld(canvas) {
    * One frame. `stage` and `eye` are screen rectangles { x, y, w, h } in CSS pixels: where the animal and the lens picture go.
    * `turn` and `tilt` place the outside camera, in degrees.
    */
-  function frame({ pose, stage, eye, turn, tilt = 12, time, glow, spot = 0, hint = 0, target, flash = 0, open = 1, title = 0, dim = 0 }) {
+  function frame({ pose, stage, eye, turn, tilt = 12, time, glow, spot = 0, hint = 0, target, flash = 0, open = 1, title = 0, dim = 0, bare = 0, cut = 1e4 }) {
     const W = innerWidth, H = innerHeight
     const { tip, look } = aim(pose)
     skinU.time.value = time; skinU.glow.value = glow; skinU.spot.value = spot; skinU.hint.value = hint
-    skinU.lamp.value.set(...tip)
+    skinU.lamp.value.set(...tip); skinU.bare.value = bare; knife.value = cut; now.guests.visible = cut < 1e3; now.fitting.visible = bare < 1 || cut < 1e3
     const mm = travel(now.field, tip, look, 0, 120); skinU.hit.value.set(...add(tip, look, mm))
     if (target) skinU.target.value.set(...target)
     // rod outside: points back out of the neck, notch towards the lean of the lens
@@ -236,11 +240,11 @@ export function createWorld(canvas) {
   /** Paint the page's title into the scene, in the place its element holds. */
   function setTitle(el) {
     const r = el.getBoundingClientRect(), s = getComputedStyle(el), k = 2, c = document.createElement('canvas')
-    c.width = Math.ceil(r.width * k); c.height = Math.ceil(r.height * k)
-    const g = c.getContext('2d'); g.scale(k, k); g.fillStyle = '#fff'; g.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'
-    g.fillText(el.textContent, r.width / 2, r.height * 0.74)
+    c.width = Math.ceil(r.width * k); c.height = Math.ceil(r.height * 1.2 * k) // room for the tails of y and g
+    const g = c.getContext('2d'); g.scale(k, k); g.fillStyle = '#fff'; g.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; g.letterSpacing = s.letterSpacing; g.textAlign = 'center'; g.textBaseline = 'alphabetic'
+    g.fillText(el.textContent, r.width / 2, r.height * 0.797)
     const u = word.material.uniforms; u.map.value?.dispose(); u.map.value = new THREE.CanvasTexture(c)
-    u.box.value.set(r.x / innerWidth, 1 - (r.y + r.height) / innerHeight, r.width / innerWidth, r.height / innerHeight)
+    u.box.value.set(r.x / innerWidth, 1 - (r.y + r.height * 1.2) / innerHeight, r.width / innerWidth, (r.height * 1.2) / innerHeight)
   }
 
   return { load, show, photo, frame, setTitle, slower() { if (ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); size() } }, get ratio() { return ratio }, gl }
