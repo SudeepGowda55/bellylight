@@ -4,7 +4,7 @@
 # ///
 """Turn models/<name>-raw.glb into a hollow pot the game can put a rod into.
 
-  uv run --script pipeline/hollow.py cat [wall_mm=5] [out_dir=public/shells/cat]
+  uv run --script pipeline/hollow.py cat [wall_mm=5] [out_dir=shells/cat]
 
 Writes cavity.glb  inner wall, normals pointing into the room, _WALL = 0 on the cut hole
        clay.i8     signed distance to clay, 0.1 mm per step, positive in free space, [x][y][z] order
@@ -21,7 +21,7 @@ from skimage.measure import marching_cubes
 ROOT = Path(__file__).resolve().parent.parent
 name = sys.argv[1]
 WALL = float(sys.argv[2]) if len(sys.argv) > 2 else 5.0
-OUT = Path(sys.argv[3]) if len(sys.argv) > 3 else ROOT / "public/shells" / name
+OUT = Path(sys.argv[3]) if len(sys.argv) > 3 else ROOT / "shells" / name
 VOX, PAD, FAR = 1.0, 6, 12.7
 cfg = json.loads((ROOT / "pipeline/animals.json").read_text())[name]
 
