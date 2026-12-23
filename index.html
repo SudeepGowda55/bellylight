@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bellylight · a photo puzzle inside a clay cat</title>
+<meta name="description" content="You get a photo taken inside a hollow clay cat. Slide a lamp and a tiny camera down its neck, roll the angled lens, and take the same photo.">
+<meta name="theme-color" content="#2a0633">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<!--share-->
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="home">
+<canvas id="world" aria-label="A glowing clay animal with a brass rod in its neck, and the round picture from the lens on the rod" role="img"></canvas>
+
+<header>
+  <button class="brand" id="brand" type="button">Bellylight</button>
+  <ol id="strip" aria-label="Your photos so far"></ol>
+  <nav>
+    <a href="/how.html">How it was made</a>
+    <button id="mute" type="button" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="wave" d="M15 9a4.200 4.200 0 0 1 0 6M17.600 6.600a7.600 7.600 0 0 1 0 10.800"/><path class="cross" d="M15.500 9.500l5 5m0-5l-5 5"/></svg></button>
+  </nav>
+</header>
+
+<main>
+  <section id="home">
+    <h1 id="title">Bellylight</h1>
+    <div class="invite">
+      <p>Someone took a photo inside this clay cat. Put your lamp down its neck and take the same one.</p>
+      <div class="row"><button class="go" id="start" type="button" disabled>Warming the clay</button><button class="plain" id="again" type="button" hidden>Start over</button></div>
+    </div>
+  </section>
+
+  <section id="play" aria-hidden="true">
+    <div id="stage"></div>
+    <div id="lens">
+      <img id="ghost" alt="" draggable="false">
+      <svg id="ring" viewBox="-60 -60 120 120" aria-hidden="true">
+        <defs><linearGradient id="rim" x1="0" y1="-1" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#8b2a8f"/><stop offset=".5" stop-color="#4a0f52"/><stop offset="1" stop-color="#6d1c70"/></linearGradient></defs>
+        <circle r="54.200" fill="none" stroke="url(#rim)" stroke-width="7.600"/>
+        <circle r="50.200" fill="none" stroke="#ffb347" stroke-width=".7" id="warm"/>
+        <circle r="58.200" fill="none" stroke="#ff9ed0" stroke-opacity=".5" stroke-width=".35"/>
+        <g id="knurl"></g>
+        <g id="coach"><path d="M-33 -43 A54.200 54.200 0 0 1 33 -43" fill="none" stroke="#7df3ff" stroke-width="1.200" stroke-dasharray=".1 3.200" stroke-linecap="round"/><g class="finger"><circle cy="-54.200" r="6.500" fill="#7df3ff" fill-opacity=".35"/><circle cy="-54.200" r="3.700" fill="#fff"/></g></g>
+      </svg>
+      <div id="drag" aria-hidden="true"><i></i></div>
+    </div>
+    <div id="slider" role="slider" tabindex="0" aria-label="How deep the rod is" aria-valuemin="0" aria-valuemax="100"><b></b><u></u><i></i><span class="keys"><kbd>W</kbd><kbd>S</kbd></span></div>
+    <div id="side">
+      <button id="card" type="button" aria-label="The photo to match. Hold to lay it over your picture"><img id="wanted" alt="" draggable="false"><span id="caption"></span></button>
+      <button id="shutter" type="button" aria-label="Take the photo"><i></i></button>
+    </div>
+    <div id="note" aria-live="polite"><strong></strong><span></span></div>
+  </section>
+
+  <section id="album" aria-hidden="true">
+    <div class="sheet">
+      <h2>Your contact sheet</h2>
+      <p id="tally"></p>
+      <ul id="prints"></ul>
+      <div class="row"><button class="go" id="save" type="button">Save the sheet</button><button class="plain" id="replay" type="button">Play again</button><a class="plain" href="/how.html">How it was made</a></div>
+    </div>
+  </section>
+</main>
+<div id="arrival" aria-hidden="true"><strong></strong><span></span></div>
+<p id="broken" hidden></p>
+<script type="module" src="/src/game.js"></script>
+</body>
+</html>
