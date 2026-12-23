@@ -31,5 +31,5 @@ td .in { background: var(--amber); padding: 2px 12px; border-radius: 20px; font-
   .how nav a[aria-current] { display: none; } .open { min-height: 62vh; }
   #photo { right: auto; left: 50%; top: 74px; height: 42vh; translate: -50% 0; border-width: 9px; border-bottom-width: 26px; }
   .story article { align-items: center; padding: 0 14px; height: 120vh; } .story article > div { width: 100%; padding: 20px; }
-  .two, .shots { grid-template-columns: 1fr; } th, td { padding-right: 18px; }
+  .two, .shots { grid-template-columns: 1fr; } table { font-size: 16px; } th, td { padding-right: 8px; white-space: normal; line-height: 1.15; } td .in, td .out { padding: 2px 8px; display: inline-block; text-align: center; }
 }
