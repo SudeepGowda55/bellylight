@@ -44,3 +44,25 @@ Patches are the vertices of the cavity mesh weighted by area. The share is of th
 ## Amendments
 
 - After the first run (30-only share 20.1%, already a pass): the tilt check in rule 2 counted directions where the tip never left the mouth, so it could not fail. It now counts only directions that let the rod in at least 40 mm. This is stricter. The lens thresholds and the coverage method did not change.
+- Before the bird and the frog were measured: the neck-width search mistook the ragged inside of an open spout for the outside of the neck, and long necks were not followed all the way down. Both fixed. The cat's distance field came out byte for byte the same.
+
+## Results, 23 December 2026
+
+Share of the inside wall that can be photographed, 5 mm wall, real size:
+
+| Shell | One hollow body | Hole | Tilt with the rod 40 mm in | Straight | 30 degrees | Only 30 degrees | Verdict |
+|---|---|---|---|---|---|---|---|
+| Cat | yes, nothing cut off | 29.5 mm | 32 to 37 degrees, all round | 16.7% | 36.8% | **20.1%** | **pass** |
+| Bird | yes, foot and handle solid | 10.5 mm | 15 degrees in 6% of directions | 0.6% | 5.1% | 4.6% | fail: long narrow spout |
+| Frog | yes | 2 mm | none, the rod does not fit | 0.8% | 1.8% | 1.0% | fail: neck too thin for a 5 mm wall |
+
+Cat, other settings (30-only share): 4 mm wall 19.3%, 6 mm wall 20.8%, distance up to 90 mm 19.8%, finer sampling of 1 degree and 1 mm 20.7% against 20.3% on the same quarter of the patches.
+A separate throwaway check with exact triangle ray casts and random poses on 1,500 random patches gave 15.5%, 35.4% and 19.9%.
+
+Not planned beforehand, for design only:
+
+- The cat's head room is 24% of its wall, and **no photo of it counts** with a straight, 30-degree or 70-degree lens. All 30-degree cards must be in the body or at the tops of the legs.
+- A 70-degree lens on the cat reaches 51.1%.
+- The frog at twice its real size still fails: 13.5 mm hole, 3.9% only for the 30-degree lens.
+
+Cat size after scaling: 102.0 x 203.0 x 147.9 mm against the museum's 101 x 203 x 152.
