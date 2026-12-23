@@ -110,7 +110,7 @@ if (lessons) {
   Object.assign(pick(angled, (c) => angle(c.pose.dir, two.pose.dir) > 12 && angle(c.pose.dir, two.pose.dir) < 24), { lesson: 'swing' })
   Object.assign(pick(straight), { lesson: 'straight' })
 }
-while (picked.length < wanted) pick(angled)
+while (picked.length < wanted) pick(angled, (c) => c.pose.depth >= 36) // deep enough that the neck is out of the picture
 
 const tidy = (v) => (typeof v === 'number' ? +v.toFixed(4) : Array.isArray(v) ? v.map(tidy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tidy(x)])) : v)
 const level = { reach: Math.ceil(Math.max(...open.map((o) => o.depth))), tried, kept: angled.length, lodgers, cards: picked.map(({ view, worth, ...c }) => ({ ...c, sees: view.map((v) => v.l.kind) })) }

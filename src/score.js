@@ -22,7 +22,7 @@ export const tipOf = (pivot, pose) => add(pivot, pose.dir, pose.depth)
 export const lookOf = ({ dir, up, lens }) => add(add([0, 0, 0], dir, Math.cos(lens * RAD)), up, Math.sin(lens * RAD))
 export const headUpOf = ({ dir, up, lens }) => add(add([0, 0, 0], up, Math.cos(lens * RAD)), dir, -Math.sin(lens * RAD))
 
-export const LIMITS = { centre: 8, angle: 14, near: 0.82, far: 1.22 }
+export const LIMITS = { centre: 9, angle: 17, near: 0.8, far: 1.25 }
 
 /**
  * Compare a pose with a card { at, normal, from: unit vector lens to target, mm: distance }.
