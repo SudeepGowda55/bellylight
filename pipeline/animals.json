@@ -5,6 +5,7 @@
       "mm": 203
     },
     "museumMm": [101, 203, 152],
+    "level": { "spacing": 19, "cards": 8, "lessons": true },
     "mouth": {
       "at": [0, 0.28, -0.45],
       "radius": 0.28
