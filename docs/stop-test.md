@@ -53,7 +53,7 @@ Share of the inside wall that can be photographed, 5 mm wall, real size:
 | Shell | One hollow body | Hole | Tilt with the rod 40 mm in | Straight | 30 degrees | Only 30 degrees | Verdict |
 |---|---|---|---|---|---|---|---|
 | Cat | yes, nothing cut off | 29.5 mm | 32 to 37 degrees, all round | 16.7% | 36.8% | **20.1%** | **pass** |
-| Bird | yes, foot and handle solid | 10.5 mm | 15 degrees in 6% of directions | 0.6% | 5.1% | 4.6% | fail: long narrow spout |
+| Bird | yes, foot and handle solid | 10.5 mm (cut through the floor of a spout already open 15 mm wide and 62 mm deep) | 15 degrees in 6% of directions | 0.6% | 5.1% | 4.6% | fail: long narrow spout |
 | Frog | yes | 2 mm | none, the rod does not fit | 0.8% | 1.8% | 1.0% | fail: neck too thin for a 5 mm wall |
 
 Cat, other settings (30-only share): 4 mm wall 19.3%, 6 mm wall 20.8%, distance up to 90 mm 19.8%, finer sampling of 1 degree and 1 mm 20.7% against 20.3% on the same quarter of the patches.
