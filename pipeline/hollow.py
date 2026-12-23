@@ -27,7 +27,7 @@ cfg = json.loads((ROOT / "pipeline/animals.json").read_text())[name]
 
 mesh = trimesh.load(ROOT / f"models/{name}-raw.glb", force="mesh")
 assert mesh.is_watertight, "raw mesh is not closed: inside and outside are undefined"
-scale = cfg["heightMm"] / mesh.extents[1]
+scale = cfg["scaleTo"]["mm"] / mesh.extents[cfg["scaleTo"]["axis"]]
 mesh.apply_scale(scale)
 lo = mesh.bounds[0] - PAD
 dims = np.ceil((mesh.extents + 2 * PAD) / VOX).astype(int) + 1
@@ -60,8 +60,9 @@ def winding(m):
 def distance(m, positive):
     """Distance from every voxel to the mesh, cut off at FAR, positive where told."""
     pts = trimesh.sample.sample_surface(m, 1_500_000, seed=1)[0]
-    d = cKDTree(pts).query(grid.reshape(-1, 3), distance_upper_bound=FAR, workers=4)[0]
-    return np.where(positive, 1, -1) * np.minimum(d, FAR).astype(np.float32).reshape(dims)
+    tree = cKDTree(pts)
+    d = np.stack([tree.query(g, distance_upper_bound=FAR, workers=4)[0].astype(np.float32) for g in grid])  # by slab, to save memory
+    return np.where(positive, 1, -1) * np.minimum(d, FAR).astype(np.float32)
 
 
 def at(field, p):
@@ -81,7 +82,7 @@ main = int(rooms["body"].argmax()) + 1
 parts = {k: "solid" if not r.any() else "joined" if r[main - 1] else "cut off" for k, r in rooms.items()}
 sizes = np.bincount(label.ravel())
 cut = [{"mm3": int(sizes[i] * VOX**3), "at": [round(float(v)) for v in np.array(ndi.center_of_mass(label == i)) * VOX + lo]}
-       for i in range(1, count + 1) if i != main and sizes[i] > 5]
+       for i in range(1, count + 1) if i != main and sizes[i] * VOX**3 > 50]
 deep[(label > 0) & (label != main)] = -0.1  # fill the other hollows with clay
 
 # Mouth: highest vertex in each of 36 sectors round the rough point, then a plane through them
@@ -103,16 +104,19 @@ r = np.arange(0, 45, 0.25)
 u = np.cross(axis, [1, 0, 0]); u /= np.linalg.norm(u); w = np.cross(axis, u)
 spoke = (np.cos(turn)[:, None] * u + np.sin(turn)[:, None] * w)[:, None] * r[None, :, None]
 ring = lambda t, f: at(f, mid + t * axis + spoke)
-depths = np.arange(0, -60, -0.5)
+depths = np.arange(0, -120, -0.5)
 floor = next(t for t in depths[2:] if at(outer, (mid + t * axis)[None])[0] < 0)
 dimple = float(r[(ring(floor / 2, outer) < 0).argmax(1)].min())
 neck = np.inf
-for t in depths[(depths < -2) & (depths > floor - 25)]:
-    air = ring(t, outer) > 0
-    clay = np.maximum.accumulate(~air, 1)
-    out = air & clay & (r > dimple)
-    if out.any():
-        neck = min(neck, float(r[out.argmax(1)[out.any(1)]].min()))
+for t in depths[depths < -2]:
+    air, n = ndi.label(ring(t, outer) > 0)
+    open_air = air == np.bincount(air.ravel())[1:].argmax() + 1 if n else air > 0  # largest patch, so not the dimple
+    width = float(r[open_air.any(0).argmax()]) if n else np.inf
+    if width < dimple:
+        continue  # slice still cuts through the rim
+    if t < floor and width > 1.5 * neck:
+        break  # the neck has opened into the body
+    neck = min(neck, width)
 bore = min(dimple, neck - WALL)
 bottom = next((t for t in depths if t < floor and (ring(t, deep)[:, r <= bore] > 0).all()), None)
 assert bottom is not None, "the hole never opens fully into the cavity"
