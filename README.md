@@ -1,5 +1,7 @@
 # Bellylight
 
+**[Play it at bellylight.vercel.app](https://bellylight.vercel.app)**. No sign-in.
+
 You get a photo taken inside a hollow clay cat. Slide a lamp and a tiny camera down the hole in its back and take the same photo. The catch: the camera looks 30 degrees off to one side of the rod, so you roll it to see round corners. The clay glows from outside wherever your lamp is.
 
 Twelve photos in three animals. It runs in the browser with a mouse, a keyboard or one finger.
