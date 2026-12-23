@@ -22,8 +22,9 @@ ROOT = Path(__file__).resolve().parent.parent
 name = sys.argv[1]
 WALL = float(sys.argv[2]) if len(sys.argv) > 2 else 5.0
 OUT = Path(sys.argv[3]) if len(sys.argv) > 3 else ROOT / "shells" / name
-VOX, PAD, FAR = 1.0, 6, 12.7
 cfg = json.loads((ROOT / "pipeline/animals.json").read_text())[name]
+VOX, PAD, FAR = cfg.get("voxelMm", 1.0), 6, 12.7
+OPEN = cfg.get("open", False)  # the generator left the mouth open instead of closing it with a dimple
 
 mesh = trimesh.load(ROOT / f"models/{name}-raw.glb", force="mesh")
 assert mesh.is_watertight, "raw mesh is not closed: inside and outside are undefined"
@@ -65,26 +66,17 @@ def distance(m, positive):
     return np.where(positive, 1, -1) * np.minimum(d, FAR).astype(np.float32)
 
 
+def surface(f):
+    v, faces, _, _ = marching_cubes(f, 0.0, gradient_direction="descent")
+    return trimesh.Trimesh(v * VOX + lo, faces, process=False)
+
+
 def at(field, p):
     return ndi.map_coordinates(field, ((np.asarray(p) - lo) / VOX).reshape(-1, 3).T, order=1, mode="nearest").reshape(np.shape(p)[:-1])
 
 
 inside = winding(mesh)
 assert abs(inside.sum() * VOX**3 / mesh.volume - 1) < 0.01, "voxel volume and mesh volume disagree"
-outer = distance(mesh, ~inside)  # positive outside the pot
-deep = -outer - WALL             # positive in the cavity
-
-# Which hollow is the room, and what is cut off from it
-label, count = ndi.label(deep > 0)
-near = lambda p: np.linalg.norm(grid - np.array(p, np.float32) * scale, axis=-1) < 5
-rooms = {k: np.bincount(label[near(p)], minlength=count + 1)[1:] for k, p in cfg["parts"].items()}
-main = int(rooms["body"].argmax()) + 1
-parts = {k: "solid" if not r.any() else "joined" if r[main - 1] else "cut off" for k, r in rooms.items()}
-sizes = np.bincount(label.ravel())
-cut = [{"mm3": int(sizes[i] * VOX**3), "at": [round(float(v)) for v in np.array(ndi.center_of_mass(label == i)) * VOX + lo]}
-       for i in range(1, count + 1) if i != main and sizes[i] * VOX**3 > 50]
-deep[(label > 0) & (label != main)] = -0.1  # fill the other hollows with clay
-
 # Mouth: highest vertex in each of 36 sectors round the rough point, then a plane through them
 mid, axis = np.array(cfg["mouth"]["at"]) * scale, np.array([0.0, 1.0, 0.0])
 for _ in range(4):
@@ -98,9 +90,30 @@ for _ in range(4):
     axis = np.linalg.svd(rim - mid)[2][2]
     axis *= np.sign(axis[1])
 
+outer = distance(mesh, ~inside)  # positive outside the pot
+if OPEN:  # fill what the generator hollowed out itself, so every animal gets the same wall
+    below = ~inside & ((grid - mid.astype(np.float32)) @ axis.astype(np.float32) < -2 * VOX)
+    pocket, _ = ndi.label(below)
+    pocket = pocket == pocket[tuple(np.round((mid - 8 * axis - lo) / VOX).astype(int))]
+    assert below[pocket].all() and not any(np.take(pocket, k, n).any() for n in range(3) for k in (0, -1)), "the mouth does not hold water"
+    solid = np.where(pocket, -1, outer)
+    outer = distance(surface(solid), solid > 0)
+deep = -outer - WALL             # positive in the cavity
+
+# Which hollow is the room, and what is cut off from it
+label, count = ndi.label(deep > 0)
+near = lambda p: np.linalg.norm(grid - np.array(p, np.float32) * scale, axis=-1) < 5
+rooms = {k: np.bincount(label[near(p)], minlength=count + 1)[1:] for k, p in cfg["parts"].items()}
+main = int(rooms["body"].argmax()) + 1
+parts = {k: "solid" if not r.any() else "joined" if r[main - 1] else "cut off" for k, r in rooms.items()}
+sizes = np.bincount(label.ravel())
+cut = [{"mm3": int(sizes[i] * VOX**3), "at": [round(float(v)) for v in np.array(ndi.center_of_mass(label == i)) * VOX + lo]}
+       for i in range(1, count + 1) if i != main and sizes[i] * VOX**3 > 50]
+deep[(label > 0) & (label != main)] = -0.1  # fill the other hollows with clay
+
 # Dimple and neck radii, measured out from the axis
 turn = np.linspace(0, 2 * np.pi, 72, endpoint=False)
-r = np.arange(0, 45, 0.25)
+r = np.arange(0, 110 if OPEN else 45, 0.25)
 u = np.cross(axis, [1, 0, 0]); u /= np.linalg.norm(u); w = np.cross(axis, u)
 spoke = (np.cos(turn)[:, None] * u + np.sin(turn)[:, None] * w)[:, None] * r[None, :, None]
 ring = lambda t, f: at(f, mid + t * axis + spoke)
@@ -108,7 +121,7 @@ depths = np.arange(0, -120, -0.5)
 floor = next(t for t in depths[2:] if at(outer, (mid + t * axis)[None])[0] < 0)
 dimple = float(r[(ring(floor / 2, outer) < 0).argmax(1)].min())
 neck = np.inf
-for t in depths[depths < -2]:
+for t in depths[depths < (floor - 1 if OPEN else -2)]:
     air, n = ndi.label(ring(t, outer) > 0)
     open_air = air == np.bincount(air.ravel())[1:].argmax() + 1 if n else air > 0  # largest patch, so not the dimple
     width = float(r[open_air.any(0).argmax()]) if n else np.inf
@@ -117,7 +130,7 @@ for t in depths[depths < -2]:
     if t < floor and width > 1.5 * neck:
         break  # the neck has opened into the body
     neck = min(neck, width)
-bore = min(dimple, neck - WALL)
+bore = min(dimple, neck - WALL - (VOX / 2 if OPEN else 0))
 bottom = next((t for t in depths if t < floor and (ring(t, deep)[:, r <= bore] > 0).all()), None)
 assert bottom is not None, "the hole never opens fully into the cavity"
 
@@ -125,11 +138,6 @@ rel = grid - mid.astype(np.float32)
 t = rel @ axis.astype(np.float32)
 rad = np.sqrt(np.maximum((rel**2).sum(-1) - t**2, 0))
 hole = np.minimum(np.minimum(bore - rad, t - bottom), 10 - t)
-
-
-def surface(f):
-    v, faces, _, _ = marching_cubes(f, 0.0, gradient_direction="descent")
-    return trimesh.Trimesh(v * VOX + lo, faces, process=False)
 
 
 # Distance to the finished clay. The raw-model field would still see the dimple's floor.
@@ -152,7 +160,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 out.export(OUT / "cavity.glb", include_normals=True)
 np.clip(np.round(clay * 10), -127, 127).astype(np.int8).tofile(OUT / "clay.i8")
 info = {
-    "name": name, "wallMm": WALL, "scaleMmPerUnit": round(float(scale), 4),
+    "name": name, **({"open": True} if OPEN else {}), "wallMm": WALL, "scaleMmPerUnit": round(float(scale), 4),
     "sizeMm": np.round(mesh.extents, 1).tolist(), "museumMm": cfg.get("museumMm"),
     "grid": {"dims": dims.tolist(), "origin": np.round(lo, 4).tolist(), "voxelMm": VOX, "mmPerStep": 0.1},
     "pivot": np.round(mid, 3).tolist(), "neckAxis": np.round(axis, 5).tolist(),

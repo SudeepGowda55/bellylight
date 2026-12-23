@@ -1,0 +1,84 @@
+{
+ "name": "jaguar",
+ "open": true,
+ "wallMm": 5.0,
+ "scaleMmPerUnit": 93.1973,
+ "sizeMm": [
+  125.4,
+  177.0,
+  165.7
+ ],
+ "museumMm": [
+  221,
+  295,
+  298
+ ],
+ "grid": {
+  "dims": [
+   139,
+   190,
+   179
+  ],
+  "origin": [
+   -68.8902,
+   -94.6987,
+   -89.0125
+  ],
+  "voxelMm": 1.0,
+  "mmPerStep": 0.1
+ },
+ "pivot": [
+  -0.246,
+  88.269,
+  -18.88
+ ],
+ "neckAxis": [
+  -1e-05,
+  1.0,
+  -0.00017
+ ],
+ "hole": {
+  "radiusMm": 31.0,
+  "bottomMm": -8.0,
+  "dimpleRadiusMm": 34.25,
+  "dimpleDepthMm": 3.0,
+  "neckOuterRadiusMm": 36.5
+ },
+ "roomMm3": 993974,
+ "roomLowMm": [
+  -57.8,
+  -83.3,
+  -77.9
+ ],
+ "roomHighMm": [
+  57.5,
+  85.3,
+  77.0
+ ],
+ "parts": {
+  "body": "joined",
+  "head": "joined",
+  "neck": "joined",
+  "left foot": "solid",
+  "right foot": "solid"
+ },
+ "cutOff": [
+  {
+   "mm3": 230,
+   "at": [
+    -33,
+    -47,
+    42
+   ]
+  },
+  {
+   "mm3": 178,
+   "at": [
+    31,
+    -45,
+    43
+   ]
+  }
+ ],
+ "faces": 162724
+}

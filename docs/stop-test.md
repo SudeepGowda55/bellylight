@@ -66,3 +66,26 @@ Not planned beforehand, for design only:
 - The frog at twice its real size still fails: 13.5 mm hole, 3.9% only for the 30-degree lens.
 
 Cat size after scaling: 102.0 x 203.0 x 147.9 mm against the museum's 101 x 203 x 152.
+
+## The two jaguars, measured later the same day
+
+Meshy left both mouths wide open, so there is no dimple to cut through. `hollow.py` got an `open` setting: it first fills the hollow the generator made, then hollows the filled shape with the same 5 mm wall as every other animal. The cat's files came out byte for byte the same after this change. Pass rule and thresholds: unchanged.
+
+At real size, on a 2 mm grid:
+
+| Shell | Mouth | Straight | 30 degrees | Only 30 degrees | Verdict |
+|---|---|---|---|---|---|
+| Jaguar, 295 mm tall | 110 mm | 21.1% | 51.1% | **30.0%** | **pass** |
+| Standing jaguar, 346 mm tall | 111.5 mm | 13.1% | 44.0% | **30.9%** | **pass** |
+
+Those mouths are so wide that the rod can lean almost flat (tilt over 86 degrees), so the neck rule says little here.
+In the game a flat lid, which is invented, closes the mouth and holds the rod at the middle of the rim.
+
+At the size the game uses (jaguar 60%, standing jaguar 55%, so one small lamp can fill the room), 5 mm wall, 1 mm grid:
+
+| Shell | Mouth | Tilt with the rod 40 mm in | Straight | 30 degrees | Only 30 degrees | Verdict |
+|---|---|---|---|---|---|---|
+| Jaguar, 177 mm tall | 62 mm | 49 to 54 degrees | 22.2% | 53.6% | **31.4%** | **pass** |
+| Standing jaguar, 190 mm tall | 57 mm | 45 to 52 degrees | 13.5% | 43.2% | **29.9%** | **pass** |
+
+Their feet are solid at this size, and two small bubbles in the jaguar (230 and 178 cubic mm) were filled with clay.

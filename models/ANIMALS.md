@@ -10,4 +10,4 @@ Each was made in Meshy 6 Lite (image to 3D, CC BY 4.0, credit Meshy) from one ph
 | jaguar-raw.glb | Animal Effigy Vessel, Costa Rica, Pataky Polychrome, 1000-1550, 1997.3 | 29.5 x 22.1 x 29.8 cm |
 | standing-jaguar-raw.glb | Vessel: Jaguar(?), Costa Rica, c. 1000-1550, 1969.108 | 34.6 x 27 x 27.6 cm |
 
-The bird and the frog failed the hollowing stop test: their necks are too narrow for the lens to see enough of the inside wall. The two jaguars were made because their necks are short and wide. They have not been hollowed yet.
+The bird and the frog failed the hollowing stop test: their necks are too narrow for the lens to see enough of the inside wall. The two jaguars were made because their necks are short and wide. Both were hollowed later and passed; see docs/stop-test.md.
