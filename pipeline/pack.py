@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy", "scipy", "trimesh", "fast-simplification"]
 # ///
-"""Shrink shells/<name> into what the browser loads: public/shells/<name>/{room.glb,skin.glb,clay.i8}.gz
+"""Shrink shells/<name> into what the browser loads: public/shells/<name>/{room.glb,skin.glb,clay.i8}.gz and shell.json
 
   uv run --script pipeline/pack.py cat
 
@@ -35,4 +35,5 @@ for file, data in [("skin.glb", trimesh.Trimesh(skin.vertices, skin.faces, proce
                    ("clay.i8", (src / "clay.i8").read_bytes())]:
     (out / f"{file}.gz").write_bytes(gzip.compress(data, 9, mtime=0))
     print(name, file, len(data), "->", (out / f"{file}.gz").stat().st_size)
+(out / "shell.json").write_text((src / "shell.json").read_text())
 print("faces: skin", len(skin.faces), "room", len(room.faces))

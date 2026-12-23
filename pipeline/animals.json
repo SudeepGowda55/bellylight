@@ -6,6 +6,15 @@
     },
     "museumMm": [101, 203, 152],
     "level": { "spacing": 19, "cards": 8, "lessons": true },
+    "look": {
+      "title": "The cat",
+      "about": "Feline Vessel, Recuay people, Central Andes. 20.3 cm tall.",
+      "museum": "https://clevelandart.org/art/2009.9",
+      "skin": [0.95, 0.80, 0.66],
+      "wall": [[0.86, 0.25, 0.10], [0.98, 0.47, 0.17], [1.0, 0.84, 0.66]],
+      "paint": { "dots": [0, 0.894, 0.447, -18.5], "band": [0, 0.894, 0.447, -16.1], "lips": [0, 0.92, 0.39, -48.3], "lipsFrom": 24 },
+      "turn": 52
+    },
     "mouth": {
       "at": [0, 0.28, -0.45],
       "radius": 0.28

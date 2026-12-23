@@ -112,7 +112,7 @@ if (lessons) {
 while (picked.length < wanted) pick(angled)
 
 const tidy = (v) => (typeof v === 'number' ? +v.toFixed(4) : Array.isArray(v) ? v.map(tidy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tidy(x)])) : v)
-const level = { tried, kept: angled.length, lodgers, cards: picked.map(({ view, worth, ...c }) => ({ ...c, sees: view.map((v) => v.l.kind) })) }
+const level = { reach: Math.ceil(Math.max(...open.map((o) => o.depth))), tried, kept: angled.length, lodgers, cards: picked.map(({ view, worth, ...c }) => ({ ...c, sees: view.map((v) => v.l.kind) })) }
 writeFileSync(`public/shells/${name}/level.json`, JSON.stringify(tidy(level)) + '\n')
 console.log(`${lodgers.length} lodgers, ${tried} poses tried, ${angled.length} angled and ${straight.length} straight kept`)
 for (const c of picked) console.log(c.lesson ?? 'card', 'depth', c.pose.depth, 'mm', c.mm.toFixed(0), 'off axis', angle(c.pose.dir, room.inward).toFixed(0), c.view.map((v) => `${v.l.kind}@${v.off.toFixed(0)}/${v.mm.toFixed(0)}`).join(' '))
