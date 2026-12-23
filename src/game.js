@@ -1,7 +1,7 @@
 import animals from '../pipeline/animals.json'
 import { createWorld, VIEW } from './world.js'
 import { maxDepth, LEAN } from './rod.js'
-import { judge, turn, cross, unit, dot, add, anyUp, angle, lookOf } from './score.js'
+import { judge, tipOf, turn, cross, unit, dot, add, anyUp, angle, lookOf } from './score.js'
 import { KINDS } from './kinds.js'
 import * as sound from './sound.js'
 
@@ -32,18 +32,32 @@ const saved = () => { try { const p = JSON.parse(localStorage.getItem('bellyligh
 const cap = (s) => s[0].toUpperCase() + s.slice(1)
 const captionOf = (c) => { if (c.caption) return c.caption; const [a, b] = [...new Set(c.sees)].map((k) => KINDS[k].name); return `${cap(a)} and ${b}` }
 
-// ---- moving the rod. Walls push back: a swing into clay lifts the tip up the wall, and it sinks back once there is room. Where there is hardly any room the swing stops
+// ---- moving the rod. Walls push back: a swing into clay lifts the tip up the wall, and it sinks back once there is room. A swing never lifts it into the neck, or at all if it is already shallow: there it stops
 function limit() { return maxDepth(animal.field, animal.shell.pivot, pose.dir) }
+const airAt = (dir, depth) => animal.field(...tipOf(animal.shell.pivot, { dir, depth }))
+/** Deepest the rod sits in this direction, down to `depth`, with some air between lens and wall. Leg and head cards are tighter. */
+function fit(dir, depth) {
+  const air = card?.title ? 5 : 10
+  let d = Math.min(depth, maxDepth(animal.field, animal.shell.pivot, dir))
+  while (d > 0 && airAt(dir, d) < air) d -= 1.5
+  return d
+}
+let against = 0 // swings in a row that got nowhere
 function swing(right, upwards) {
+  const before = pose, floor = animal.shell.open ? 90 : LEAN // the wide pots have a much longer neck
   const steps = Math.ceil(Math.max(Math.abs(right), Math.abs(upwards)) / 1.5)
   for (let i = 0; i < steps; i++) for (const [axis, deg] of [[pose.up, -right / steps], [cross(pose.dir, pose.up), upwards / steps]]) {
     if (!deg) continue
-    const dir = unit(turn(pose.dir, axis, deg)), room = maxDepth(animal.field, animal.shell.pivot, dir)
-    if (room < LEAN) { sound.scrape(); continue }
-    if (room < pose.depth) sound.scrape()
+    const dir = unit(turn(pose.dir, axis, deg)), room = maxDepth(animal.field, animal.shell.pivot, dir), least = Math.min(floor, pose.depth)
+    let to = fit(dir, pose.depth)
+    if (to < least) to = Math.min(pose.depth, room) // too close to clay, which is only fine on the way out of a spot the player slid into
+    if (room < Math.max(40, least) || (to > fit(dir, to) && airAt(dir, to) < airAt(pose.dir, pose.depth))) { sound.scrape(); continue }
+    if (to < pose.depth) sound.scrape()
     let up = turn(pose.up, axis, deg); up = unit(add(up, dir, -dot(up, dir)))
-    pose = { ...pose, dir, up, depth: Math.min(pose.depth, room) }
+    pose = { ...pose, dir, up, depth: to }
   }
+  against = pose === before && (right || upwards) ? against + 1 : 0
+  if (against === 25) say('The rod is against the wall', 'Slide it out a little, or swing another way.')
 }
 function slide(mm) {
   const max = limit(), to = Math.min(max, Math.max(MIN, pose.depth + mm))
@@ -86,7 +100,7 @@ async function begin(i) {
   $('wanted').src = $('ghost').src = world.photo(card.pose); $('caption').textContent = captionOf(card)
   $('card').parentElement.classList.remove('deal'); void $('card').offsetWidth; $('card').parentElement.classList.add('deal')
   const after = deck[i - 1]?.card.lesson === 'straight'
-  say(...(SAY[lesson()] ?? (after ? ['Angled lens again', 'It reaches walls the straight one cannot.'] : card.title ? [card.title, 'The straight lens cannot take this one.'] : fresh() ? ['Find this spot', `The blue ring on ${animal.look.title.toLowerCase()} marks it.`] : ['Find this spot', 'Swing, slide and turn until your picture matches.'])))
+  say(...(SAY[lesson()] ?? (after ? ['Angled lens again', 'It reaches walls the straight one cannot.'] : card.title ? [card.title, `${card.hint ? card.hint + ' ' : ''}The straight lens cannot take this one.`] : fresh() ? ['Find this spot', `The blue ring on ${animal.look.title.toLowerCase()} marks it.`] : ['Find this spot', 'Swing, slide and turn until your picture matches.'])))
   drawStrip()
   lensTo = lesson() === 'straight' ? 0 : 30
   mode = 'moving'
@@ -301,7 +315,7 @@ function frame(now) {
 
   const making = reveal && unveil(now)
   if (mode === 'aim' && card) {
-    if (pose.depth < deep) pose.depth = Math.max(pose.depth, Math.min(limit(), deep, pose.depth + 160 * dt)) // off the wall again: sink back
+    if (pose.depth < deep) pose.depth = Math.max(pose.depth, Math.min(fit(pose.dir, deep), pose.depth + 160 * dt)) // off the wall again: sink back
     const r = judge(animal.field, animal.shell.pivot, pose, card), worst = r.errors[r.off]
     near = r.ok ? 1 : r.clear ? 0.7 * Math.max(0, 1 - (worst - 1) / 3.5) : 0 // full gold only when the photo is about to be taken
     if (auto()) { // lessons: the shutter fires by itself once the pictures agree

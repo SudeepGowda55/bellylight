@@ -96,7 +96,7 @@
     "museumMm": [270, 346, 276],
     "level": { "spacing": 19, "cards": 3, "finale": {
       "goal": [-13, 41, 52], "lodgers": [["coral", -13, 41, 52], ["seeds", 4, 38, 45]],
-      "title": "Up inside its head", "caption": "A coral bead inside the head" } },
+      "title": "Up inside its head", "caption": "A coral bead inside the head", "hint": "Pull the rod well out first." } },
     "look": {
       "title": "The standing jaguar",
       "about": "Vessel: Jaguar(?), Costa Rica, about 1000–1550. Really 34.6 cm tall, shown at 55%.",
