@@ -1,0 +1,42 @@
+# Stop test: does the angled lens earn its place?
+
+Written and committed before any coverage number was measured. Thresholds are not changed afterwards.
+A bug fix after a measurement gets a note at the end with the reason.
+
+## Pass rule (all must hold)
+
+1. **One hollow body.** The body and the head are one connected space (6-connected voxels). Legs and small parts may be cut off, but are listed.
+2. **Usable neck opening.** The opening joins that space, is at least 10 mm wide (twice the rod), lets the rod in at least 40 mm along the neck axis, and lets it tilt at least 15 degrees in at least half of all directions round the axis.
+3. **The lens matters.** The 30-degree lens can photograph at least 15% of the inside wall that the straight lens cannot.
+
+If one fails, the shell fails.
+
+## Shell
+
+- Raw model scaled by one factor so its height is the museum's 203 mm. Width and depth are reported against 101 x 152 mm, not stretched to fit.
+- Signed distance field on a 1 mm voxel grid.
+- Cavity = everything deeper than the wall thickness, **5 mm**, below the outer skin. Only the space that holds the body is kept.
+- The mouth plane and neck axis are fitted to the highest points of the rim. The generated neck is only a dimple, so a straight round hole is cut along that axis into the cavity. Its radius is the smaller of the dimple's radius at half depth and the neck's narrowest outer radius minus one wall thickness.
+- The inside, the wall thickness and the hole are invented. The outside is a generated model of a real pot.
+
+## Rod
+
+- Straight, 5 mm thick, always passes through one fixed point: the centre of the rim. It slides, swings and rolls, nothing else.
+- It must stay 2.5 mm clear of all clay along its whole length, including 200 mm of handle outside the pot (so the head can block it).
+- Only directions that can be reached from each other with the tip pulled back to the pivot count.
+- Sampled every 2 degrees and every 2 mm of depth.
+- The lens sits at the tip and looks 0 or 30 degrees off the rod. Roll is free and unlimited.
+
+## A wall patch counts as photographable if one reachable pose has
+
+- nothing between lens and patch,
+- the patch within 10 degrees of the picture centre,
+- the patch square-on within 30 degrees,
+- the patch 10 to 60 mm from the lens. Closer than 10 mm shows only a smear of clay; further than 60 mm is a wide view, not a photo of that patch.
+
+Patches are the vertices of the cavity mesh weighted by area. The share is of the whole inside wall of the kept space, hollow legs included, without the wall of the cut hole.
+
+## Also reported, never used to pass
+
+- The same with 4 mm and 6 mm walls, and with a distance limit of 90 mm.
+- A rerun at 1 degree and 1 mm. If the 30-only share moves more than 2 points, the main number is not settled and that is said.
