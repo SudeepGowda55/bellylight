@@ -2,6 +2,7 @@
 // Units are millimetres. The rod always passes through shell.pivot; `dir` points from the pivot into the pot.
 
 export const ROD_RADIUS = 2.5
+export const LEAN = 60 // mm of room the rod needs in a direction before it may swing there. Less, and the lens ends up in the neck
 
 /** Signed distance to clay at a point, positive in free space. Outside the grid is open air. */
 export function makeField(shell, i8) {

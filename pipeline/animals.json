@@ -5,15 +5,18 @@
       "mm": 203
     },
     "museumMm": [101, 203, 152],
-    "level": { "spacing": 19, "cards": 6, "lessons": true },
+    "level": { "spacing": 19, "cards": 6, "lessons": true, "finale": {
+      "goal": [-24, -96, 14], "lodgers": [["coral", -24, -96, 14]],
+      "title": "Down the hollow leg", "caption": "A coral bead at the bottom of a leg" } },
     "look": {
       "title": "The cat",
       "about": "Feline Vessel, Recuay people, Central Andes. 20.3 cm tall.",
       "museum": "https://clevelandart.org/art/2009.9",
       "skin": [0.95, 0.80, 0.66],
       "wall": [[0.86, 0.25, 0.10], [0.98, 0.47, 0.17], [1.0, 0.84, 0.66]],
-      "paint": { "dots": [0, 0.894, 0.447, -18.5], "band": [0, 0.894, 0.447, -16.1], "lips": [0, 0.92, 0.39, -48.3], "lipsFrom": 24 },
-      "turn": 52
+      "paint": { "dots": [0, 0.894, 0.447, -18.5], "band": [0, 0.894, 0.447, -16.1], "bandFrom": -25, "lips": [0, 0.97, 0.243, -45.2], "lipsFrom": 25, "eyes": [[17.5, 57.2, 49.5, 6.2], [5.7, 92.2, 58.2, 3.4]] },
+      "turn": 52,
+      "photo": { "src": "made/cat-photo.jpg", "turn": 86, "tall": 0.84, "at": [0.495, 0.52] }
     },
     "mouth": {
       "at": [0, 0.28, -0.45],
@@ -70,7 +73,9 @@
     "scaleTo": { "axis": 1, "mm": 177 },
     "ofRealSize": 0.6,
     "museumMm": [221, 295, 298],
-    "level": { "spacing": 19, "cards": 3 },
+    "level": { "spacing": 19, "cards": 3, "finale": {
+      "goal": [0, -10, 54], "lodgers": [["coral", 5, 1, 56]],
+      "title": "Behind its face", "caption": "A snail shell inside the head" } },
     "look": {
       "title": "The jaguar",
       "about": "Animal Effigy Vessel, Costa Rica, 1000–1550. Really 29.5 cm tall, shown at 60%.",
@@ -78,7 +83,8 @@
       "skin": [1.0, 0.86, 0.72],
       "wall": [[0.74, 0.12, 0.17], [0.95, 0.33, 0.27], [1.0, 0.82, 0.74]],
       "paint": { "frieze": [0, 1, 0, -49] },
-      "turn": 38
+      "turn": 38,
+      "photo": { "src": "made/jaguar-photo.jpg", "turn": 0, "tall": 0.78, "at": [0.515, 0.52] }
     },
     "open": true,
     "mouth": { "at": [0, 0.94, -0.2], "radius": 0.5 },
@@ -88,7 +94,9 @@
     "scaleTo": { "axis": 1, "mm": 190 },
     "ofRealSize": 0.55,
     "museumMm": [270, 346, 276],
-    "level": { "spacing": 19, "cards": 3 },
+    "level": { "spacing": 19, "cards": 3, "finale": {
+      "goal": [-13, 41, 52], "lodgers": [["coral", -13, 41, 52], ["seeds", 4, 38, 45]],
+      "title": "Up inside its head", "caption": "A coral bead inside the head" } },
     "look": {
       "title": "The standing jaguar",
       "about": "Vessel: Jaguar(?), Costa Rica, about 1000–1550. Really 34.6 cm tall, shown at 55%.",
@@ -96,7 +104,8 @@
       "skin": [1.0, 0.60, 0.34],
       "wall": [[0.82, 0.40, 0.05], [0.99, 0.66, 0.17], [1.0, 0.94, 0.76]],
       "paint": { "frieze": [0, 1, 0, -54] },
-      "turn": 40
+      "turn": 40,
+      "photo": { "src": "made/standing-jaguar-photo.jpg", "turn": 38, "tall": 0.706, "at": [0.557, 0.573] }
     },
     "open": true,
     "mouth": { "at": [-0.03, 0.93, -0.15], "radius": 0.47 },

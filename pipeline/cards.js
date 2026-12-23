@@ -3,17 +3,17 @@
 //   node pipeline/cards.js cat
 // Writes public/shells/<name>/level.json
 import { readFileSync, writeFileSync } from 'node:fs'
-import { travel, maxDepth } from '../src/rod.js'
+import { travel, maxDepth, LEAN } from '../src/rod.js'
 import { add, sub, dot, unit, turn, angle, anyUp, lookOf, headUpOf, tipOf, judge } from '../src/score.js'
 import { KINDS } from '../src/kinds.js'
 import { load, directions } from './load.js'
 
 const name = process.argv[2]
-const { spacing, cards: wanted, lessons } = JSON.parse(readFileSync(new URL('animals.json', import.meta.url)))[name].level
+const { spacing, cards: wanted, lessons, finale } = JSON.parse(readFileSync(new URL('animals.json', import.meta.url)))[name].level
 const room = load(`shells/${name}`), { field, P, pos, nor, isWall } = room
 const cover = readFileSync(`shells/${name}/coverage.bin`) // per wall vertex: 1 straight lens can photograph it, 2 the 30-degree lens can
 const { seen } = directions(room, 2.5)
-const open = [...seen]
+const open = [...seen], roomy = open.filter((o) => o.depth >= LEAN) // the game refuses to swing where the rod has less room
 const VIEW = 35, FRAME = 26 // half the lens picture, and how far from its centre a lodger may sit to count, in degrees
 let seed = 7
 const random = () => ((seed = (seed * 48271) % 2147483647) / 2147483647)
@@ -44,6 +44,8 @@ for (let tries = 0; tries < 60000; tries++) {
   const score = (k) => lodgers.reduce((s, l) => s + (l.kind === k ? 1 + 4000 / far(l.at, p) ** 2 : 0), random() * 0.5)
   lodgers.push({ kind: kinds.map((k) => [score(k), k]).sort((a, b) => a[0] - b[0])[0][1], at: p, normal: n, spin: Math.floor(random() * 360) })
 }
+// The last card of each animal looks into a pocket picked by hand: a hollow leg or head. What the lens should find there is put there too
+for (const [kind, ...p] of finale.lodgers) { const i = nearest(p); if (i < 0) throw Error(`no wall at ${p}`); lodgers.push({ kind, at: at(pos, i), normal: at(nor, i), spin: 40 }) }
 
 /** What is in the picture: lodgers unblocked, turned to the lens and near enough to the middle. */
 function inView(pose, reach = FRAME) {
@@ -77,7 +79,7 @@ function card(pose) {
 }
 
 const angled = [], straight = []
-for (const { d, depth } of open) {
+for (const { d, depth } of roomy) {
   const up = anyUp(d)
   for (let s = 14; s <= depth; s += 2) {
     for (let r = 0; r < 360; r += 9) { const c = card({ dir: d, up: turn(up, d, r), depth: s, lens: 30 }); if (c) angled.push(c) }
@@ -110,7 +112,26 @@ if (lessons) {
   Object.assign(pick(angled, (c) => angle(c.pose.dir, two.pose.dir) > 12 && angle(c.pose.dir, two.pose.dir) < 24), { lesson: 'swing' })
   Object.assign(pick(straight), { lesson: 'straight' })
 }
-while (picked.length < wanted) pick(angled, (c) => c.pose.depth >= 36) // deep enough that the neck is out of the picture
+while (picked.length < wanted - 1) pick(angled, (c) => c.pose.depth >= 36) // deep enough that the neck is out of the picture
+{
+  const goal = lodgers.reduce((a, b) => (far(a.at, finale.goal) < far(b.at, finale.goal) ? a : b)), eye = add(goal.at, goal.normal, 2), away = sub(goal.at, P), found = []
+  for (const { d: near } of roomy) for (let k = 0; k < 24; k++) {
+    // for any direction there is one depth at which the 30-degree lens looks straight at the goal
+    const d = turn(near, turn(anyUp(near), near, k * 137.5), 1.25 * Math.sqrt(k / 24)), along = dot(away, d), h = Math.hypot(...add(away, d, -along)), s = along - h / Math.tan(Math.PI / 6), mm = 2 * h
+    if (mm < 24 || mm > 58 || s < 36 || maxDepth(field, P, d) < LEAN) continue
+    tried++
+    const tip = add(P, d, s), w = unit(sub(goal.at, tip)), side = anyUp(d)
+    if (!sees(eye, tip) || [0, 60, 120, 180, 240, 300].some((a) => maxDepth(field, P, turn(d, turn(side, d, a), 3)) < s + 2)) continue
+    if (lodgers.some((l) => { const v = sub(add(l.at, l.normal, 2), tip), m = Math.hypot(...v); return m < 17 && angle(w, unit(v)) < VIEW + 14 })) continue
+    const pose = { dir: d, up: unit(add(w, d, -dot(w, d))), depth: s, lens: 30 }, view = inView(pose, VIEW)
+    if (view[0]?.l !== goal) continue // the mouth of the pocket is the other landmark
+    found.push({ pose, at: goal.at, normal: goal.normal, from: w, mm, view, title: finale.title, caption: finale.caption, worth: 4 * Math.min(4, view.length) - 0.3 * angle(goal.normal, w.map((v) => -v)) - 0.2 * Math.abs(mm - 44) })
+  }
+  found.sort((a, b) => b.worth - a.worth)
+  const best = found.find((c) => !beatable(c))
+  if (!best) throw Error(`no finale for ${name}: ${found.length} poses see it, a straight lens can match them all`)
+  picked.push(best)
+}
 
 const tidy = (v) => (typeof v === 'number' ? +v.toFixed(4) : Array.isArray(v) ? v.map(tidy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tidy(x)])) : v)
 const level = { reach: Math.ceil(Math.max(...open.map((o) => o.depth))), tried, kept: angled.length, lodgers, cards: picked.map(({ view, worth, ...c }) => ({ ...c, sees: view.map((v) => v.l.kind) })) }
