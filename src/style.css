@@ -3,11 +3,12 @@
 
 :root {
   --night: #2a0633; --plum: #4a0f52; --orchid: #a5288c; --pink: #ff6aa8; --cream: #fff3e0; --amber: #ffb347; --aqua: #7df3ff; --ink: #2b0730;
+  --F: min(25vw, 50vh); /* the name's size, which the cat on the home page stands under */
   --display: 'Rakkas', serif; --body: 'Afacad Variable', sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; margin: 0; }
-html { background: var(--night); color: var(--cream); font: 400 19px/1.4 var(--body); -webkit-tap-highlight-color: transparent; }
+html { background: linear-gradient(#2b0538, #6d0c50 62%, #430647) fixed var(--night); color: var(--cream); font: 400 19px/1.4 var(--body); -webkit-tap-highlight-color: transparent; }
 button, a { font: inherit; color: inherit; }
 button { border: 0; background: none; cursor: pointer; padding: 0; }
 :focus-visible { outline: 3px solid var(--aqua); outline-offset: 3px; border-radius: 8px; }
@@ -20,7 +21,7 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
 .row { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
 
 /* The game fills one screen */
-body.home, body.play, body.album { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; }
+body.home, body.play, body.album { background: none; position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; }
 #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 header { position: fixed; z-index: 5; inset: 0 0 auto; height: 60px; padding: 0 22px; display: flex; align-items: center; gap: 20px; pointer-events: none; }
 header > * { pointer-events: auto; }
@@ -43,7 +44,12 @@ nav a:hover, nav a[aria-current] { text-decoration-color: var(--pink); }
 
 section { position: absolute; inset: 0; transition: opacity .45s; }
 body:not(.home) #home, body:not(.play) #play, body:not(.album) #album { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .45s, visibility 0s .45s; }
-#title { position: absolute; left: 0; right: 0; top: 7vh; text-align: center; font: 400 min(25vw, 50vh)/1 var(--display); letter-spacing: -.012em; color: transparent; pointer-events: none; }
+#title { position: absolute; left: 0; right: 0; top: 7vh; text-align: center; font: 400 var(--F)/1 var(--display); letter-spacing: -.012em; color: transparent; pointer-events: none; }
+/* until the 3D scene is ready: the name as plain text and a still of the cat */
+.loading #title { color: #ee4f94; } #title { transition: color .5s; }
+#world { transition: opacity .6s; } .loading #world { opacity: 0; }
+#still, #museum { position: fixed; pointer-events: none; opacity: 0; }
+#still { --tall: min(44vh, 90.7vw); left: 50%; top: calc(46vh + .04 * var(--tall)); height: calc(1.5 * var(--tall)); translate: -50% -50%; transition: opacity .6s .1s; mask: radial-gradient(closest-side, #000 72%, #0000); } .loading #still { opacity: 1; }
 .invite { position: absolute; left: 0; right: 0; bottom: max(5vh, 26px); padding: 0 22px; display: grid; justify-items: center; gap: 18px; text-align: center; }
 .invite p { font-size: 24px; line-height: 1.28; max-width: 27em; text-wrap: balance; text-shadow: 0 2px 14px #2a0633; }
 .invite .row { justify-content: center; }
@@ -82,6 +88,8 @@ kbd { font: 600 14px/1 var(--body); min-width: 25px; padding: 6px 7px; text-alig
 #card { background: #fffaf2; color: var(--ink); width: min(100%, 258px); padding: 13px 13px 15px; border-radius: 5px; rotate: 2.5deg; box-shadow: 0 18px 50px #12001a99; touch-action: none; display: grid; gap: 9px; transition: rotate .25s, translate .25s, opacity .35s; }
 #card:hover { rotate: 0deg; }
 #card img { width: 100%; aspect-ratio: 1; border-radius: 50%; display: block; background: #d9b8d6; }
+#card em, #card img { grid-area: 1 / 1; } #card em { align-self: end; justify-self: center; margin-bottom: 4px; font: 700 15px/1 var(--body); background: var(--ink); color: var(--cream); padding: 6px 11px 7px; border-radius: 12px; white-space: nowrap; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.hold #card em { opacity: 1; animation: ask 2.2s ease-in-out infinite; } @keyframes ask { 50% { scale: 1.08; } }
 #caption { font-size: 18px; line-height: 1.2; min-height: 2.4em; display: grid; place-items: center; text-wrap: balance; }
 .deal #card { animation: deal .6s cubic-bezier(.2, 1.3, .4, 1); }
 @keyframes deal { from { translate: 60px -40px; rotate: 24deg; opacity: 0; } }
@@ -95,7 +103,9 @@ kbd { font: 600 14px/1 var(--body); min-width: 25px; padding: 6px 7px; text-alig
 .fly { position: fixed; z-index: 6; border-radius: 50%; border: 7px solid #fffaf2; box-shadow: 0 16px 50px #12001a99; pointer-events: none; }
 #arrival { position: fixed; inset: auto 0 9vh; text-align: center; pointer-events: none; opacity: 0; transition: opacity .5s; display: grid; justify-items: center; gap: 4px; text-shadow: 0 2px 16px #2a0633; }
 #arrival strong { font: 400 min(17vw, 118px)/.95 var(--display); }
-#arrival span { font-size: 22px; max-width: 26em; padding: 0 20px; }
+#arrival span { font-size: 22px; max-width: 26em; padding: 0 20px; } #arrival small { font-size: 16px; opacity: 0; margin-top: 8px; }
+.making #arrival small { opacity: .75; } .making #arrival strong { font-size: min(9.2vw, 66px); }
+#museum { border: 6px solid #fffaf2; border-radius: 4px; box-shadow: 0 20px 60px #12001a99; max-width: calc(100vw - 24px); object-fit: cover; }
 .arriving #arrival { opacity: 1; } .arriving #lens, .arriving #slider, .arriving #card, .arriving #shutter, .arriving #note, .arriving #keys { opacity: 0; pointer-events: none; }
 #lens, #note { transition: opacity .35s; }
 #broken { position: fixed; inset: 40% 20px auto; text-align: center; font-size: 22px; }
@@ -111,6 +121,10 @@ kbd { font: 600 14px/1 var(--body); min-width: 25px; padding: 6px 7px; text-alig
 #prints li { text-align: center; line-height: 1.15; font-size: 16px; text-wrap: balance; }
 #prints small { display: block; font-size: 15px; color: #8a2a7c; font-weight: 600; margin-top: 3px; }
 
+@media (min-width: 761px) and (min-aspect-ratio: 1/1) {
+  #still { --tall: calc(86.5vh - .8 * var(--F)); left: 27vw; top: calc(95.5vh - .5 * var(--tall)); }
+  .invite { left: 49vw; right: 5vw; bottom: 15vh; padding: 0; justify-items: start; text-align: left; gap: 26px; } .invite p { font-size: clamp(20px, 2.15vw, 34px); max-width: 21em; } .invite .row { justify-content: start; }
+}
 @media (hover: none), (max-width: 760px) { #keys { display: none; } }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   html { font-size: 17px; }
@@ -123,9 +137,10 @@ kbd { font: 600 14px/1 var(--body); min-width: 25px; padding: 6px 7px; text-alig
   #stage { width: 60%; top: 46px; height: 24dvh; bottom: auto; }
   #side { display: contents; }
   #card { position: absolute; right: 14px; top: 54px; width: auto; height: 23dvh; padding: 7px 7px 8px; grid-template-rows: 1fr auto; justify-items: center; gap: 4px; }
+  #card em { font-size: 13px; padding: 5px 8px 6px; }
   #card img { height: 100%; min-height: 0; width: auto; } #caption { font-size: 14px; min-height: 0; max-width: 17dvh; line-height: 1.1; }
   #lens { left: calc(50% - var(--d) * .5); top: calc(var(--top) + var(--d) * .1); }
-  #note { left: 50%; top: calc(var(--top) + var(--d) * 1.17); bottom: auto; min-height: 62px; } #note strong { font-size: 25px; }
+  #note { left: 50%; top: calc(var(--top) + var(--d) * 1.2); bottom: auto; min-height: 62px; align-content: start; } #note strong { font-size: 25px; }
   #slider { left: 20px; right: 128px; width: auto; top: auto; bottom: max(28px, env(safe-area-inset-bottom)); height: 52px; }
   #slider b { inset: 18px 0; background: linear-gradient(90deg, #ffdf9c, #ffb347 40%, #c25a1c); } #slider u { inset: 18px 0 18px calc(var(--max, 1) * 100%); border-radius: 0 8px 8px 0; }
   #slider i { top: 2px; left: calc(var(--at, 0) * (100% - 48px)); }
@@ -134,9 +149,9 @@ kbd { font: 600 14px/1 var(--body); min-width: 25px; padding: 6px 7px; text-alig
 }
 @media (max-height: 720px) and (min-aspect-ratio: 1/1) { #play { --d: min(66vh, 45vw); --cy: 45vh; } #note { bottom: 6px; } }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
-  header { height: 44px; } #play { --d: min(62vh, 40vw); --cy: 44vh; } .play nav a { display: none; }
+  :root { --F: min(22vw, 50vh); } header { height: 44px; } #play { --d: min(62vh, 40vw); --cy: 44vh; } .play nav a { display: none; }
   #side { gap: 12px; } #card { width: min(100%, 40vh); padding: 8px; } #caption { font-size: 14px; min-height: 0; } #shutter { width: 74px; height: 74px; } #shutter i { width: 54px; height: 54px; }
   #note { bottom: 2px; min-height: 40px; font-size: 15px; } #note strong { font-size: 21px; } #stage { bottom: 30px; } #keys { display: none; }
-  #title { font-size: min(22vw, 58vh); } .invite p { font-size: 18px; } .invite { gap: 10px; bottom: 12px; }
+  .invite p { font-size: 18px; } .invite { gap: 10px; bottom: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } .finger { transform: rotate(24deg); } }

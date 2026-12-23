@@ -1,13 +1,13 @@
 import animals from '../pipeline/animals.json'
 import { createWorld, VIEW } from './world.js'
-import { maxDepth } from './rod.js'
+import { maxDepth, LEAN } from './rod.js'
 import { judge, turn, cross, unit, dot, add, anyUp, angle, lookOf } from './score.js'
 import { KINDS } from './kinds.js'
 import * as sound from './sound.js'
 
 const $ = (id) => document.getElementById(id), body = document.body
 const ORDER = Object.keys(animals).filter((n) => animals[n].look)
-const MIN = 12, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(hover: none)').matches
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(hover: none)').matches
 
 let world
 try { world = createWorld($('world')) } catch (e) {
@@ -19,8 +19,10 @@ try { world = createWorld($('world')) } catch (e) {
 let deck = [] // every card: { animal, card }
 let at = 0, animal = null, card = null, prints = [] // prints[i] = { src, shots, caption }
 let mode = 'home' // home, arrive, aim, moving, won, album
-let shots = 0, misses = 0, still = 0, idle = 0, touched = false, winTimer = 0
+let shots = 0, misses = 0, still = 0, idle = 0, clock = 0, touched = false, heldPhoto = false, winTimer = 0
 let pose = { dir: [0, -1, 0], up: [0, 0, 1], depth: 40, lens: 30 }, lensTo = 30, ringTurn = 0
+let MIN = 12, deep = 40 // the rod never comes up into the neck; deep is how far in the player has put it, walls or no walls
+let reveal = null, skip = null // the arrival: photo, model, cut, paint
 let glow = 0, glowTo = 1, spot = 0, hint = 0, flash = 0, open = 0, title = 0, near = 0, orbit = 0, orbitTo = 0, heldOrbit = false
 let stage = { x: 0, y: 0, w: innerWidth, h: innerHeight }, hit = [0, 0, 0]
 
@@ -28,31 +30,35 @@ const save = () => { try { localStorage.setItem('bellylight', JSON.stringify(pri
 const saved = () => { try { const p = JSON.parse(localStorage.getItem('bellylight')); return Array.isArray(p) ? p.filter((x) => typeof x?.src === 'string' && x.src.startsWith('data:image/') && Number.isInteger(x.shots) && typeof x.caption === 'string') : [] } catch { return [] } }
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1)
-const captionOf = (c) => { const [a, b] = [...new Set(c.sees)].map((k) => KINDS[k].name); return `${cap(a)} and ${b}` }
+const captionOf = (c) => { if (c.caption) return c.caption; const [a, b] = [...new Set(c.sees)].map((k) => KINDS[k].name); return `${cap(a)} and ${b}` }
 
-// ---- moving the rod. Walls push back: a swing into clay slides the tip up the wall, a swing into the rim stops
+// ---- moving the rod. Walls push back: a swing into clay lifts the tip up the wall, and it sinks back once there is room. Where there is hardly any room the swing stops
 function limit() { return maxDepth(animal.field, animal.shell.pivot, pose.dir) }
 function swing(right, upwards) {
   const steps = Math.ceil(Math.max(Math.abs(right), Math.abs(upwards)) / 1.5)
   for (let i = 0; i < steps; i++) for (const [axis, deg] of [[pose.up, -right / steps], [cross(pose.dir, pose.up), upwards / steps]]) {
     if (!deg) continue
     const dir = unit(turn(pose.dir, axis, deg)), room = maxDepth(animal.field, animal.shell.pivot, dir)
-    if (room < MIN) { sound.scrape(); continue }
-    if (room < pose.depth) { pose.depth = room; sound.scrape() }
+    if (room < LEAN) { sound.scrape(); continue }
+    if (room < pose.depth) sound.scrape()
     let up = turn(pose.up, axis, deg); up = unit(add(up, dir, -dot(up, dir)))
-    pose = { ...pose, dir, up }
+    pose = { ...pose, dir, up, depth: Math.min(pose.depth, room) }
   }
 }
 function slide(mm) {
   const max = limit(), to = Math.min(max, Math.max(MIN, pose.depth + mm))
   mm > 0 && to === max && pose.depth < max ? sound.scrape() : to !== pose.depth && sound.slide()
-  pose.depth = to
+  pose.depth = to; deep = mm > 0 ? Math.max(deep, to) : to
 }
 /** Turn the ring, and with it the picture, clockwise by this many degrees. */
-function roll(deg) { ringTurn += deg; pose.up = unit(turn(pose.up, pose.dir, -deg)); sound.tick() }
+function roll(deg) { if (lesson() === 'roll' && judge(animal.field, animal.shell.pivot, pose, card).ok) deg *= 0.25 // in the first lesson the ring catches on the right picture
+  ringTurn += deg; pose.up = unit(turn(pose.up, pose.dir, -deg)); sound.tick() }
 
-const lesson = () => card?.lesson
-const can = { roll: () => mode === 'aim', slide: () => mode === 'aim' && lesson() !== 'roll', swing: () => mode === 'aim' && !['roll', 'slide'].includes(lesson()), shoot: () => mode === 'aim' && !['roll', 'slide', 'swing'].includes(lesson()) }
+const lesson = () => card?.lesson, auto = () => ['roll', 'slide', 'swing'].includes(lesson()) // auto: the shutter fires by itself
+const fresh = () => at > 0 && deck[at - 1].animal !== deck[at].animal
+/** Whether the target glows on the outside: in a new animal, or for a player who is stuck. */
+const lost = () => can.swing() && (misses >= 2 || clock > 40 || fresh())
+const can = { roll: () => mode === 'aim', slide: () => mode === 'aim' && lesson() !== 'roll', swing: () => mode === 'aim' && !['roll', 'slide'].includes(lesson()), shoot: () => mode === 'aim' && !auto() }
 const used = () => { idle = 0; touched = true }
 
 // ---- the flow of a game
@@ -60,7 +66,7 @@ const SAY = {
   roll: ['Turn the ring', 'The lens looks off to one side of the rod.'],
   slide: ['Now slide the rod', 'In and out, and keep turning.'],
   swing: ['Now swing it', touch ? 'Drag the picture. The rod tips in the neck.' : 'Drag the picture, or use the arrow keys.'],
-  straight: ['Straight lens', touch ? 'It sees only what the rod points at. Match the photo, then press the button.' : 'It sees only what the rod points at. Match the photo, then press the button or Space.'],
+  straight: ['Straight lens', touch ? 'It sees what the rod points at. Hold the photo to lay it over your view, then press the button.' : 'It sees only what the rod points at. Match the photo, then press the button or Space.'],
 }
 function say(head, text = '', good = false) {
   const n = $('note'); n.children[0].textContent = head; n.children[1].textContent = text
@@ -72,18 +78,20 @@ async function begin(i) {
   if (i >= deck.length) return finish()
   let next
   while (!next) try { next = await world.load(deck[i].animal, animals[deck[i].animal].look) } catch { say('The next animal did not load', 'Trying again.'); await new Promise((r) => setTimeout(r, 2500)) }
-  if (next !== animal || mode === 'home') await arrive(next)
-  card = deck[i].card; shots = 0; misses = 0; still = 0; idle = 0; touched = false; hint = 0
+  const home = mode === 'home'
+  if (next !== animal || home) await arrive(next, deck[i - 1]?.animal !== deck[i].animal)
+  card = deck[i].card; shots = 0; misses = 0; still = 0; idle = 0; clock = 0; touched = false; hint = 0
   body.classList.remove('compare')
-  body.classList.toggle('no-slide', lesson() === 'roll'); body.classList.toggle('no-swing', lesson() === 'slide'); body.classList.toggle('no-shutter', ['roll', 'slide', 'swing'].includes(lesson()))
+  body.classList.toggle('no-slide', lesson() === 'roll'); body.classList.toggle('no-swing', lesson() === 'slide'); body.classList.toggle('no-shutter', auto()); body.classList.toggle('hold', !auto() && !heldPhoto)
   $('wanted').src = $('ghost').src = world.photo(card.pose); $('caption').textContent = captionOf(card)
   $('card').parentElement.classList.remove('deal'); void $('card').offsetWidth; $('card').parentElement.classList.add('deal')
   const after = deck[i - 1]?.card.lesson === 'straight'
-  say(...(SAY[lesson()] ?? (after ? ['Angled lens again', 'It reaches walls the straight one cannot.'] : ['Find this spot', 'Swing, slide and turn until your picture matches.'])))
+  say(...(SAY[lesson()] ?? (after ? ['Angled lens again', 'It reaches walls the straight one cannot.'] : card.title ? [card.title, 'The straight lens cannot take this one.'] : fresh() ? ['Find this spot', `The blue ring on ${animal.look.title.toLowerCase()} marks it.`] : ['Find this spot', 'Swing, slide and turn until your picture matches.'])))
   drawStrip()
   lensTo = lesson() === 'straight' ? 0 : 30
   mode = 'moving'
-  if (card.start) await carry(card.start)
+  if (card.start || home) await carry(card.start ?? entry(animal))
+  deep = pose.depth
   mode = 'aim'
 }
 
@@ -95,7 +103,8 @@ function carry(to) {
   return new Promise((done) => {
     const step = () => {
       const k = Math.min(1, (performance.now() - t0) / long), e = k * k * (3 - 2 * k), dir = unit(turn(from.dir, axis, turnBy * e))
-      pose = { ...pose, dir, up: unit(turn(turn(from.up, axis, turnBy * e), dir, rest * e)), depth: k < 0.4 ? from.depth + (mid - from.depth) * (k / 0.4) : k > 0.6 ? mid + (to.depth - mid) * ((k - 0.6) / 0.4) : mid }
+      const depth = k < 0.4 ? from.depth + (mid - from.depth) * (k / 0.4) : k > 0.6 ? mid + (to.depth - mid) * ((k - 0.6) / 0.4) : mid
+      pose = { ...pose, dir, up: unit(turn(turn(from.up, axis, turnBy * e), dir, rest * e)), depth }
       if (k < 1) return requestAnimationFrame(step)
       pose = { ...pose, dir: to.dir, up: to.up, depth: to.depth }; ringTurn = Math.round(ringTurn / 360) * 360; done()
     }
@@ -104,19 +113,41 @@ function carry(to) {
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, calm ? ms * 0.6 : ms))
-async function arrive(next) {
-  const first = mode === 'home'
+const STEPS = [[0, 'One photo', 'From the Cleveland Museum of Art.'], [1.4, 'Meshy made the shape', 'AI turned that one photo into a 3D model.'], [2.8, 'Then it was hollowed', 'The rooms inside are where you play.'], [4.9]] // seconds
+function tell(head, text) { $('arrival').children[0].textContent = head; $('arrival').children[1].textContent = text }
+/** An animal comes to the table. The first time it shows how it was made: photo, model, cut open, painted. */
+async function arrive(next, first) {
   mode = 'arrive'; body.className = 'play arriving'
   if (next !== animal) { if (animal) { glowTo = 0; await wait(500) } place(next) }
-  $('arrival').children[0].textContent = next.look.title; $('arrival').children[1].textContent = next.look.about
-  glowTo = 1; sound.wake()
-  await wait(first ? 1700 : 2300)
+  sound.wake()
+  if (first) {
+    $('museum').src = import.meta.env.BASE_URL + next.look.photo.src
+    glow = glowTo = 0; reveal = { t0: performance.now(), step: -1 }; body.classList.add('making')
+    await Promise.race([new Promise((r) => (skip = r)), new Promise((r) => setTimeout(r, 6500))])
+    reveal = skip = null; $('museum').style.opacity = 0; body.classList.remove('making'); pose = entry(next); orbit = orbitTo = next.look.turn; glowTo = 1
+  } else { tell(next.look.title, next.look.about); glowTo = 1; await wait(1700) }
   body.classList.remove('arriving')
 }
+const soft = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return calm ? Math.round(k) : k * k * (3 - 2 * k) }
+/** Where the reveal stands: { bare, cut } for the drawing, and it moves the rod, the lamp and the photo itself. */
+function unveil(now) {
+  const t = (now - reveal.t0) / 1000, { look, shell, box } = animal, step = STEPS.findLastIndex(([s]) => t >= s), [, grey, sliced, painted] = STEPS.map(([s]) => s)
+  if (step !== reveal.step) { reveal.step = step; step === 3 ? (body.classList.remove('making'), tell(look.title, look.about)) : tell(STEPS[step][1], STEPS[step][2]) }
+  const cutting = soft(sliced, sliced + 1, t), back = soft(painted, painted + 0.8, t)
+  orbit = orbitTo = look.photo.turn + (82 - look.photo.turn) * cutting + (look.turn - 82) * back
+  pose = { ...entry(animal), depth: t < sliced + 0.4 ? -400 : -30 + (entry(animal).depth + 30) * soft(sliced + 0.4, painted - 0.4, t) }
+  glowTo = t < sliced + 0.8 ? 0 : 1
+  // the photo lies exactly over the model that came out of it
+  const open = shell.open ? 1 : 0, tall = Math.min(stage.h, stage.w * 1.36) / (1.5 + 0.25 * open), img = $('museum').style, high = tall / look.photo.tall
+  img.height = `${high}px`; img.left = `${stage.x + stage.w / 2}px`; img.top = `${stage.y + stage.h / 2 + (0.04 + 0.12 * open) * tall}px`
+  img.transform = `translate(${-look.photo.at[0] * 100}%, ${-look.photo.at[1] * 100}%)`; img.opacity = soft(0, 0.25, t) - soft(grey - 0.35, grey + 0.15, t)
+  return { bare: 1 - back, cut: cutting === 0 || back === 1 ? 1e4 : (box.max.x + 1) * (1 - cutting + back) }
+}
+/** Where the rod waits in a new animal: straight in, deep enough to see the walls. */
+function entry(a) { const dir = a.shell.neckAxis.map((v) => -v); return { dir, up: anyUp(dir), depth: a.shell.open ? 70 : 45, lens: 30 } }
 function place(next) {
   animal = next; world.show(next)
-  const dir = next.shell.neckAxis.map((v) => -v)
-  pose = { dir, up: anyUp(dir), depth: 30, lens: pose.lens }; orbit = orbitTo = next.look.turn
+  MIN = 6 - next.shell.hole.bottomMm; pose = entry(next); deep = pose.depth; orbit = orbitTo = next.look.turn
 }
 
 function shoot() {
@@ -125,12 +156,13 @@ function shoot() {
   const r = judge(animal.field, animal.shell.pivot, pose, card)
   if (r.ok) return win()
   misses++; sound.no(); idle = 0
-  const { centre, angle: skew, distance } = r.errors, wild = !r.clear || centre > 3.2 || skew > 3.2 || distance > 3
+  const { centre, angle: skew, distance } = r.errors, wild = !r.clear || centre > 3.2 || skew > 3.2
   const good = [centre <= 1 && 'centred', skew <= 1 && 'square-on', distance <= 1 && 'the right distance'].filter(Boolean).join(' and ')
-  const why = { centre: 'Bring the middle of the photo to the middle of your picture', angle: 'Look at it from another side: move the rod, then turn the ring', distance: r.tooClose ? 'Back off a little' : 'Get a little closer' }[r.off]
+  const far = `Right place, but too ${r.tooClose ? 'close' : 'far'}`
+  const why = { centre: 'Bring the middle of the photo to the middle of your picture', angle: 'Look at it from another side: move the rod, then turn the ring', distance: r.tooClose ? 'Pull the rod out a little' : 'Slide the rod in' }[r.off]
   const help = misses >= 2 ? ` The blue ring on ${animal.look.title.toLowerCase()} marks the spot: bring your light to it.` : ''
   wild ? say('Another part of the belly', (misses >= 2 ? '' : 'Look for the same beads and beetles.') + help)
-    : say(good ? `${cap(good)}, but ${{ centre: 'not centred', angle: 'not square-on', distance: r.tooClose ? 'too close' : 'too far' }[r.off]}` : 'Nearly', `${why}.` + help)
+    : say(r.off === 'distance' ? far : good ? `${cap(good)}, but not ${r.off === 'centre' ? 'centred' : 'square-on'}` : 'Nearly', `${why}.` + help)
 }
 
 function win() {
@@ -208,7 +240,7 @@ grab($('slider'), slideTo, slideTo)
 grab($('stage'), (e) => e.clientX, (e, x) => { orbit -= (e.clientX - x) * 0.5; orbitTo = orbit; heldOrbit = true; return e.clientX })
 addEventListener('wheel', (e) => { if (mode !== 'aim') return; const d = Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 30 : 1))); can.slide() ? slide(d * 0.06) : roll(d * 0.12); used() }, { passive: true })
 $('shutter').addEventListener('click', () => { sound.wake(); if (can.shoot()) shoot() })
-const compare = (v) => body.classList.toggle('compare', v && mode === 'aim')
+const compare = (v) => { body.classList.toggle('compare', v && mode === 'aim'); if (v && mode === 'aim') { heldPhoto = true; body.classList.remove('hold') } }
 grab($('card'), () => { compare(true); return true }, () => true)
 for (const t of ['pointerup', 'pointercancel']) $('card').addEventListener(t, () => compare(false))
 $('card').addEventListener('contextmenu', (e) => e.preventDefault())
@@ -227,6 +259,7 @@ function keyStep(code, n) { // n = 1 is one sixtieth of a second
 }
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return
+  if (skip) { if (!e.repeat && e.code !== 'Tab' && e.code !== 'KeyM') { e.preventDefault(); skip() } if (e.code !== 'KeyM') return }
   if (KEYS[e.code] && body.classList.contains('play')) { e.preventDefault(); if (!e.repeat) { held.add(e.code); keyStep(e.code, 2); used() } return }
   if (e.repeat) return
   if (e.code === 'Space' || e.code === 'Enter') {
@@ -241,9 +274,10 @@ addEventListener('blur', () => { held.clear(); compare(false) })
 const setMute = (off) => { $('mute').classList.toggle('off', off); $('mute').setAttribute('aria-label', off ? 'Turn sound on' : 'Turn sound off') }
 setMute(sound.muted()); $('mute').addEventListener('click', () => setMute(sound.toggle()))
 const goHome = () => { clearTimeout(winTimer); if (mode === 'moving' || mode === 'arrive') return; mode = 'home'; card = null; hint = 0; glowTo = 1; body.className = 'home'; homeButtons() }
-function homeButtons() { const some = prints.length > 0 && prints.length < deck.length; $('start').textContent = some ? 'Carry on' : 'Look inside'; $('start').disabled = false; $('again').hidden = !some }
+const full = () => prints.length >= deck.length
+function homeButtons() { $('start').textContent = full() ? 'See your contact sheet' : prints.length ? 'Carry on' : 'Look inside'; $('start').disabled = false; $('again').hidden = !prints.length; $('again').textContent = full() ? 'Play again' : 'Start over' }
 $('brand').addEventListener('click', goHome)
-$('start').addEventListener('click', () => { if (mode !== 'home') return; sound.wake(); if (prints.length >= deck.length) prints = []; begin(prints.length) })
+$('start').addEventListener('click', () => { if (mode !== 'home') return; sound.wake(); full() ? finish() : begin(prints.length) })
 const restart = () => { prints = []; save(); sound.wake(); mode = 'home'; begin(0) }
 $('again').addEventListener('click', restart); $('replay').addEventListener('click', restart); $('save').addEventListener('click', saveSheet)
 
@@ -265,49 +299,60 @@ function frame(now) {
     const max = maxDepth(animal.field, animal.shell.pivot, dir); if (max > MIN) pose = { dir, up: anyUp(dir), depth: Math.min(max, 52 + 22 * Math.sin(s * 1.1)), lens: 30 }
   } else pose.lens += (lensTo - pose.lens) * ease(dt, 7)
 
+  const making = reveal && unveil(now)
   if (mode === 'aim' && card) {
+    if (pose.depth < deep) pose.depth = Math.max(pose.depth, Math.min(limit(), deep, pose.depth + 160 * dt)) // off the wall again: sink back
     const r = judge(animal.field, animal.shell.pivot, pose, card), worst = r.errors[r.off]
-    near = r.clear ? Math.max(0, 1 - Math.max(0, worst - 0.5) / 4) : 0
-    if (['roll', 'slide', 'swing'].includes(lesson())) { // lessons: the shutter fires by itself once the pictures agree
-      still = r.ok && worst < 0.7 ? still + real : 0
-      if (still > 0.3) shoot()
+    near = r.ok ? 1 : r.clear ? 0.7 * Math.max(0, 1 - (worst - 1) / 3.5) : 0 // full gold only when the photo is about to be taken
+    if (auto()) { // lessons: the shutter fires by itself once the pictures agree
+      still = r.ok ? still + real : 0
+      if (still > 0.1) shoot()
     } else near = 0
     idle += real
-    if (idle > 25 && !misses && !lesson()) { say('Stuck?', touch ? 'Hold your finger on the photo to lay it over your picture.' : 'Hold C, or press on the photo, to lay it over your picture.'); idle = -1e9 }
+    if (clock <= 40 && (clock += Math.min(real, 0.25)) > 40 && can.swing()) say('Stuck?', `The blue ring marks the spot. ${touch ? 'Hold the photo' : 'Hold C, or press on the photo,'} to lay it over your view.`)
   } else if (mode !== 'won') near = 0
   const coach = mode === 'aim' && lesson() && (!touched || idle > 5) ? lesson() : ''
   for (const c of ['roll', 'slide', 'swing']) body.classList.toggle(`coach-${c}`, coach === c)
 
   const playing = body.classList.contains('play') && !body.classList.contains('arriving')
-  glow += (glowTo - glow) * ease(dt, 2.6); spot += ((playing ? 1 : 0) - spot) * ease(dt, 3); hint += ((mode === 'aim' && misses >= 2 ? 1 : 0) - hint) * ease(dt, 3)
+  glow += (glowTo - glow) * ease(dt, 2.6); spot += ((playing ? 1 : 0) - spot) * ease(dt, 3); hint += ((lost() ? 1 : 0) - hint) * ease(dt, 3)
   flash *= 1 - ease(dt, 7); open += ((playing ? 1 : 0) - open) * ease(dt, 5); title += ((mode === 'home' ? 1 : 0) - title) * ease(dt, 6)
   // the animal turns so the light, or the marked spot, faces us
   if (playing && !heldOrbit) {
-    const to = misses >= 2 && mode === 'aim' ? card.at : hit, want = (Math.atan2(to[0], to[2]) * 180) / Math.PI, off = spin(orbitTo, want)
+    const to = lost() ? card.at : hit, want = (Math.atan2(to[0], to[2]) * 180) / Math.PI, off = spin(orbitTo, want)
     if (Math.abs(off) > 58) orbitTo += off - Math.sign(off) * 40
   }
-  if (mode === 'home') orbitTo = animal.look.turn + 9 * Math.sin(t * 0.22)
+  if (mode === 'home') orbitTo = homeStage().turn + 9 * Math.sin(t * 0.22)
   orbit += (orbitTo - orbit) * ease(dt, 2.2)
 
   const want = mode === 'home' ? homeStage() : body.classList.contains('arriving') ? { x: 0, y: innerHeight * 0.04, w: innerWidth, h: innerHeight * 0.72 } : mode === 'album' ? { x: 0, y: 40, w: innerWidth > 760 ? innerWidth * 0.33 : innerWidth, h: innerHeight - 60 } : $('stage').getBoundingClientRect()
   const k = calm ? 1 : ease(dt, 4.5); for (const s of ['x', 'y', 'w', 'h']) stage[s] += ((want[{ w: 'width', h: 'height' }[s]] ?? want[s]) - stage[s]) * k
   const e = lensEl.getBoundingClientRect()
-  const seen = world.frame({ pose, stage, eye: body.classList.contains('play') ? { x: e.x, y: e.y, w: e.width, h: e.height } : null, turn: orbit, tilt: 13, time: calm ? 0 : t, glow, spot, hint, target: card?.at, flash, open, title, dim: open })
+  const seen = world.frame({ pose, stage, eye: body.classList.contains('play') ? { x: e.x, y: e.y, w: e.width, h: e.height } : null, turn: orbit, tilt: 13, time: calm ? 0 : t, glow, spot, hint, target: card?.at, flash, open, title, dim: open, ...making })
   hit = seen.hit
   lensEl.style.setProperty('--near', near.toFixed(2)); $('knurl').setAttribute('transform', `rotate(${ringTurn.toFixed(1)})`)
   if (playing) { const s = $('slider').style, f = (d) => Math.min(1, Math.max(0, (d - MIN) / (RANGE() - MIN))).toFixed(3); s.setProperty('--at', f(pose.depth)); s.setProperty('--max', f(limit())); $('slider').setAttribute('aria-valuenow', Math.round(f(pose.depth) * 100)) }
 }
-const homeStage = () => (innerWidth > 760 ? { x: 0, y: innerHeight * 0.14, w: innerWidth, h: innerHeight * 0.69 } : { x: 0, y: innerHeight * 0.13, w: innerWidth, h: innerHeight * 0.66 })
+addEventListener('pointerdown', (e) => { if (!e.target.closest?.('header')) skip?.() })
+function homeStage() {
+  const W = innerWidth, H = innerHeight
+  if (W <= 760 || W <= H) return { x: 0, y: H * 0.13, w: W, h: H * 0.66, turn: animal.look.turn }
+  const t = $('title').getBoundingClientRect(), top = t.y + t.height * 0.8 + H * 0.02, tall = (H * 0.955 - top) * 1.5 // under the first letters, clear of the tail of the y
+  return { x: W * 0.27 - tall / 2, y: top + tall / 3 - tall * 0.027 - tall / 2, w: tall, h: tall, turn: animal.look.turn }
+}
 
 // ---- start
 ;(async () => {
   try {
-    const [first, ...levels] = await Promise.all([world.load(ORDER[0], animals[ORDER[0]].look), ...ORDER.map((n) => fetch(`${import.meta.env.BASE_URL}shells/${n}/level.json`).then((r) => r.json()))])
+    let got = 0 // against the size of the cat's clay, skin and room files; hosts do not always say it
+    const progress = (bytes) => { got += bytes; $('start').textContent = `Warming the clay ${Math.min(99, Math.floor(got / 24340))}%` }
+    const [first, ...levels] = await Promise.all([world.load(ORDER[0], animals[ORDER[0]].look, progress), ...ORDER.map((n) => fetch(`${import.meta.env.BASE_URL}shells/${n}/level.json`).then((r) => r.json()))])
     deck = ORDER.flatMap((name, i) => levels[i].cards.map((c) => ({ animal: name, card: c })))
     prints = saved().slice(0, deck.length)
     await document.fonts.load('40px Rakkas', 'Bellylight')
     place(first); world.setTitle($('title')); addEventListener('resize', () => world.setTitle($('title')))
-    homeButtons(); requestAnimationFrame(frame)
+    homeButtons(); stage = homeStage(); orbit = stage.turn; glow = 1; title = 1; requestAnimationFrame(frame); requestAnimationFrame(() => requestAnimationFrame(() => body.classList.remove('loading')))
+    for (const n of ORDER) new Image().src = import.meta.env.BASE_URL + animals[n].look.photo.src
     for (const n of ORDER.slice(1)) await world.load(n, animals[n].look).catch(() => {}) // fetched while you play the first one; begin() tries again if this fails
   } catch (e) {
     console.error(e)
@@ -316,4 +361,4 @@ const homeStage = () => (innerWidth > 760 ? { x: 0, y: innerHeight * 0.14, w: in
 })()
 
 // Read-only, for checking the game while it runs
-window.bellylight = { get now() { return structuredClone({ mode, at, pose, card, shots, misses, cards: deck.length, animal: animal?.name, ratio: world.ratio, stage, look: animal && lookOf(pose) }) } }
+window.bellylight = { get now() { return structuredClone({ mode, at, pose, card, shots, misses, cards: deck.length, animal: animal?.name, deep, range: animal && RANGE() - MIN, clock, ring: hint, ratio: world.ratio, stage, look: animal && lookOf(pose) }) } }

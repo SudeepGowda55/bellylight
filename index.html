@@ -10,8 +10,9 @@
 <!--share-->
 <link rel="stylesheet" href="/src/style.css">
 </head>
-<body class="home">
+<body class="home loading">
 <canvas id="world" aria-label="A glowing clay animal with a brass rod in its neck, and the round picture from the lens on the rod" role="img"></canvas>
+<img id="still" src="/still.webp" alt="" aria-hidden="true">
 
 <header>
   <button class="brand" id="brand" type="button">Bellylight</button>
@@ -47,7 +48,7 @@
     </div>
     <div id="slider" role="slider" tabindex="0" aria-label="How deep the rod is" aria-valuemin="0" aria-valuemax="100"><b></b><u></u><i></i></div>
     <div id="side">
-      <button id="card" type="button" aria-label="The photo to match. Hold to lay it over your picture"><img id="wanted" alt="" draggable="false"><span id="caption"></span></button>
+      <button id="card" type="button" aria-label="The photo to match. Hold to lay it over your picture"><img id="wanted" alt="" draggable="false"><em>hold to lay it over</em><span id="caption"></span></button>
       <button id="shutter" type="button" aria-label="Take the photo"><i></i></button>
     </div>
     <dl id="keys"><div class="k-roll"><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>turn</dd></div><div class="k-slide"><dt><kbd>W</kbd><kbd>S</kbd></dt><dd>slide</dd></div><div class="k-swing"><dt><kbd class="arrows">Arrows</kbd></dt><dd>swing</dd></div><div class="k-shoot"><dt><kbd>Space</kbd></dt><dd>photo</dd></div><div class="k-shoot"><dt><kbd>C</kbd></dt><dd>lay the photo over</dd></div></dl>
@@ -63,7 +64,8 @@
     </div>
   </section>
 </main>
-<div id="arrival" aria-hidden="true"><strong></strong><span></span></div>
+<img id="museum" alt="" aria-hidden="true">
+<div id="arrival"><strong></strong><span></span><small>Tap or press a key to skip</small></div>
 <p id="broken" hidden></p>
 <script type="module" src="/src/game.js"></script>
 </body>
