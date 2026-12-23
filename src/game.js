@@ -44,7 +44,7 @@ function fit(dir, depth) {
 }
 let against = 0 // swings in a row that got nowhere
 function swing(right, upwards) {
-  const before = pose, floor = animal.shell.open ? 90 : LEAN // the wide pots have a much longer neck
+  const before = pose, floor = animal.shell.open ? 90 : LEAN // a deep rod in a wide pot stays below its long neck
   const steps = Math.ceil(Math.max(Math.abs(right), Math.abs(upwards)) / 1.5)
   for (let i = 0; i < steps; i++) for (const [axis, deg] of [[pose.up, -right / steps], [cross(pose.dir, pose.up), upwards / steps]]) {
     if (!deg) continue
@@ -100,7 +100,7 @@ async function begin(i) {
   $('wanted').src = $('ghost').src = world.photo(card.pose); $('caption').textContent = captionOf(card)
   $('card').parentElement.classList.remove('deal'); void $('card').offsetWidth; $('card').parentElement.classList.add('deal')
   const after = deck[i - 1]?.card.lesson === 'straight'
-  say(...(SAY[lesson()] ?? (after ? ['Angled lens again', 'It reaches walls the straight one cannot.'] : card.title ? [card.title, `${card.hint ? card.hint + ' ' : ''}The straight lens cannot take this one.`] : fresh() ? ['Find this spot', `The blue ring on ${animal.look.title.toLowerCase()} marks it.`] : ['Find this spot', 'Swing, slide and turn until your picture matches.'])))
+  say(...(SAY[lesson()] ?? (after ? ['Angled lens again', 'It reaches walls the straight one cannot.'] : card.title ? [card.title, 'The straight lens cannot take this one.'] : fresh() ? ['Find this spot', `The blue ring on ${animal.look.title.toLowerCase()} marks it.`] : ['Find this spot', 'Swing, slide and turn until your picture matches.'])))
   drawStrip()
   lensTo = lesson() === 'straight' ? 0 : 30
   mode = 'moving'

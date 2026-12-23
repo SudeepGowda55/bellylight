@@ -125,11 +125,13 @@ while (picked.length < wanted - 1) pick(angled, (c) => c.pose.depth >= 36) // de
     if (lodgers.some((l) => { const v = sub(add(l.at, l.normal, 2), tip), m = Math.hypot(...v); return m < 17 && angle(w, unit(v)) < VIEW + 14 })) continue
     const pose = { dir: d, up: unit(add(w, d, -dot(w, d))), depth: s, lens: 30 }, view = inView(pose, VIEW)
     if (view[0]?.l !== goal) continue // the mouth of the pocket is the other landmark
-    found.push({ pose, at: goal.at, normal: goal.normal, from: w, mm, view, title: finale.title, caption: finale.caption, hint: finale.hint, worth: 4 * Math.min(4, view.length) - 0.3 * angle(goal.normal, w.map((v) => -v)) - 0.2 * Math.abs(mm - 44) })
+    found.push({ pose, at: goal.at, normal: goal.normal, from: w, mm, view, title: finale.title, caption: finale.caption, worth: 4 * Math.min(4, view.length) - 0.3 * angle(goal.normal, w.map((v) => -v)) - 0.2 * Math.abs(mm - 44) })
   }
   found.sort((a, b) => b.worth - a.worth)
   const best = found.find((c) => !beatable(c))
   if (!best) throw Error(`no finale for ${name}: ${found.length} poses see it, a straight lens can match them all`)
+  // near the mouth: a deep rod could not swing there, so the card starts with it already pulled out
+  if (best.pose.depth < LEAN) best.start = { dir: room.inward, up: anyUp(room.inward), depth: best.pose.depth, lens: 30 }
   picked.push(best)
 }
 
